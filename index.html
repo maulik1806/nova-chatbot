@@ -203,6 +203,11 @@
             <span id="headerTimerText">25:00</span>
           </button>
 
+          <button id="openAiBrainBtn" type="button" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800/60 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 transition" title="Configure live AI model & personality">
+            <span id="aiStatusDot" class="w-2 h-2 rounded-full bg-amber-500 shrink-0"></span>
+            <span class="hidden sm:inline">AI Brain</span>
+          </button>
+
           <button id="exportChatBtn" type="button" class="p-2 rounded-lg text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 transition" title="Export chat as Markdown" aria-label="Export chat">
             <i data-lucide="download" class="w-4 h-4"></i>
           </button>
@@ -507,6 +512,74 @@
     </div>
   </div>
 
+  <!-- AI Brain & Model Configuration Modal -->
+  <div id="aiBrainModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden flex flex-col max-h-[88vh]">
+      <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <div>
+          <h3 class="font-semibold text-base flex items-center gap-2">
+            <i data-lucide="brain" class="w-4 h-4 text-indigo-500"></i>
+            <span>Interactive AI Brain</span>
+          </h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Connect live Gemini AI, pick a model &amp; personality, and enable workspace awareness.</p>
+        </div>
+        <button id="closeAiBrainModal" type="button" class="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="Close AI Brain modal">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="p-5 overflow-y-auto chat-scroll space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="aiModelSelect" class="block text-xs font-medium mb-1">Gemini Model</label>
+            <select id="aiModelSelect" class="w-full px-3 py-2 text-xs rounded-lg bg-slate-100 dark:bg-slate-800 border border-transparent focus:border-indigo-500 outline-none">
+              <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite (Fast)</option>
+              <option value="gemini-3.8-flash">Gemini 3.8 Flash (Smartest)</option>
+              <option value="gemini-3.6-flash">Gemini 3.6 Flash (Balanced)</option>
+            </select>
+          </div>
+          <div>
+            <label for="aiPersonaSelect" class="block text-xs font-medium mb-1">AI Personality</label>
+            <select id="aiPersonaSelect" class="w-full px-3 py-2 text-xs rounded-lg bg-slate-100 dark:bg-slate-800 border border-transparent focus:border-indigo-500 outline-none">
+              <option value="peer">Smart Peer (Warm &amp; Concise)</option>
+              <option value="tutor">Socratic Tutor (Step-by-step)</option>
+              <option value="coach">Strict Coach (Direct &amp; Actionable)</option>
+              <option value="creative">Creative Partner (Bold Ideas)</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label for="aiCustomPromptInput" class="block text-xs font-medium mb-1">Custom Instructions (optional)</label>
+          <textarea id="aiCustomPromptInput" rows="2" placeholder="e.g., Always explain with real-world examples and keep replies under 4 sentences." class="w-full px-3 py-2 text-xs rounded-lg bg-slate-100 dark:bg-slate-800 border border-transparent focus:border-indigo-500 outline-none resize-none"></textarea>
+        </div>
+
+        <label class="flex items-start gap-2.5 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700 cursor-pointer">
+          <input id="aiWorkspaceContextCheck" type="checkbox" class="mt-0.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+          <span class="text-xs leading-relaxed">
+            <strong class="block text-slate-800 dark:text-slate-100">Workspace-Aware AI Context</strong>
+            <span class="text-slate-500 dark:text-slate-400">Let Nova see your open tasks, expenses, habit streaks, and water intake so it gives personalized advice when you ask "what should I do next?".</span>
+          </span>
+        </label>
+
+        <div class="p-3.5 rounded-xl bg-indigo-50/60 dark:bg-indigo-950/30 border border-indigo-200/70 dark:border-indigo-900/50 space-y-2">
+          <div class="flex items-center justify-between">
+            <label for="brainApiKeyInput" class="text-xs font-semibold text-indigo-900 dark:text-indigo-200">Gemini API Key (Free from Google AI Studio)</label>
+            <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="text-[11px] font-medium text-indigo-600 dark:text-indigo-400 hover:underline">Get free key ↗</a>
+          </div>
+          <input id="brainApiKeyInput" type="password" placeholder="Paste your AIza... key (stays private in your browser)" class="w-full px-3 py-2 text-xs rounded-lg bg-white dark:bg-slate-900 border border-indigo-200 dark:border-slate-700 focus:border-indigo-500 outline-none" />
+          <div class="flex items-center justify-between gap-2 pt-1">
+            <span id="aiTestStatusText" class="text-[11px] text-slate-500 dark:text-slate-400">Also includes built-in live Wikipedia lookup without a key.</span>
+            <button id="testAiConnBtn" type="button" class="shrink-0 px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300 text-xs font-semibold hover:bg-indigo-50 dark:hover:bg-slate-700 transition">Test Connection</button>
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-1">
+          <button id="saveAiBrainBtn" type="button" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition">Save &amp; Activate AI</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast Container -->
   <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
@@ -583,6 +656,10 @@
         fitnessLogs: [
           { id: 'ft1', type: 'meal', name: 'Oats & banana bowl', cals: 340, ts: Date.now() },
         ],
+        aiModel: 'gemini-3.5-flash-lite',
+        aiPersona: 'peer',
+        aiCustomPrompt: '',
+        aiWorkspaceContext: true,
         activeToolTab: 'tasks',
       };
 
@@ -812,6 +889,7 @@
         if (timerInterval) clearInterval(timerInterval);
         timerRunning = true;
         updateTimerUI();
+      updateAiStatusDot(Boolean(state.apiKey && state.apiKey.length > 10));
         timerInterval = setInterval(() => {
           if (timerSecondsLeft > 0) {
             timerSecondsLeft -= 1;
@@ -1428,9 +1506,63 @@ Right now I'm running on my built-in **Smart Local Engine**. Here are a few quic
 - Click **Teach Bot** in the sidebar to teach me custom answers, or add an optional **Gemini API key** in **Settings** for full cloud AI replies.`;
       }
 
-      // Gemini Cloud AI via Cloudflare Worker Proxy (or optional personal key), with Local Engine fallback
+      const PERSONA_PROMPTS = {
+        peer: 'Speak like a warm, sharp peer—concise, clear, practical, and natural.',
+        tutor: 'Act as a patient Socratic tutor: explain concepts step by step with clear examples and check understanding.',
+        coach: 'Act as a direct, high-accountability coach: give crisp, prioritized action steps with zero fluff.',
+        creative: 'Act as a bold creative collaborator: offer fresh angles, vivid ideas, and unexpected connections.',
+      };
+
+      function buildSystemPrompt() {
+        const modeObj = MODES.find(m => m.id === state.activeMode) || MODES[0];
+        const personaDesc = PERSONA_PROMPTS[state.aiPersona] || PERSONA_PROMPTS.peer;
+        let sys = `You are Nova, an intelligent, interactive personal AI assistant in ${modeObj.name} mode (${modeObj.desc}). ${personaDesc}`;
+        if (state.userName) sys += ` The user's name is ${state.userName}.`;
+        if (state.aiCustomPrompt && state.aiCustomPrompt.trim()) {
+          sys += ` User custom instructions: ${state.aiCustomPrompt.trim()}`;
+        }
+        if (state.aiWorkspaceContext) {
+          const openTasks = (state.tasks || []).filter(t => !t.done).slice(0, 5).map(t => t.text);
+          const totalExp = (state.expenses || []).reduce((s, e) => s + Number(e.amount || 0), 0);
+          const habits = (state.habits || []).slice(0, 4).map(h => `${h.name} (${h.streak}d streak${h.doneToday ? ', done today' : ''})`);
+          const water = state.waterGlasses || 0;
+          sys += `
+Live user workspace context: Open tasks: [${openTasks.join('; ') || 'none'}]. Today's expenses total: ₹${totalExp}. Habits: [${habits.join('; ') || 'none'}]. Water intake: ${water}/8 glasses. Use this context naturally when relevant.`;
+        }
+        return sys;
+      }
+
+      // Free, CORS-enabled live Wikipedia lookup for general-knowledge questions when Cloud AI isn't configured
+      async function tryLiveKnowledgeLookup(query) {
+        const clean = query
+          .replace(/^(?:what is|what's|whats|who is|who's|tell me about|explain|define|how does|history of)\s+(?:a\s+|an\s+|the\s+)?/i, '')
+          .replace(/[?!.]+$/, '')
+          .trim();
+        if (!clean || clean.length < 2 || clean.split(/\s+/).length > 7) return null;
+        try {
+          const searchUrl = `https://en.wikipedia.org/w/api.php?action=opensearch&search=${encodeURIComponent(clean)}&limit=1&namespace=0&format=json&origin=*`;
+          const sRes = await fetch(searchUrl);
+          if (!sRes.ok) return null;
+          const sData = await sRes.json();
+          const title = sData && sData[1] && sData[1][0];
+          if (!title) return null;
+          const sumRes = await fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title)}`);
+          if (!sumRes.ok) return null;
+          const sumData = await sumRes.json();
+          if (sumData && sumData.extract && sumData.extract.length > 40) {
+            return `### ${sumData.title}
+${sumData.extract}
+
+*Want deeper conversation or follow-up reasoning? Tap **AI Brain** in the top bar to connect your free Gemini API key.*`;
+          }
+        } catch (e) {
+          return null;
+        }
+        return null;
+      }
+
+      // Gemini Cloud AI via personal key or Cloudflare Worker Proxy, with Live Knowledge & Local Engine fallback
       async function generateReply(userText, chatHistory) {
-        // Keep local instant actions working seamlessly even with Cloud AI enabled
         const lower = (userText || '').trim().toLowerCase();
         const isLocalToolCmd =
           lower === '/clear' ||
@@ -1457,15 +1589,15 @@ Right now I'm running on my built-in **Smart Local Engine**. Here are a few quic
 
         if (!isLocalToolCmd) {
           const useUserKey = state.apiKey && state.apiKey.trim().length > 10;
+          const modelId = state.aiModel || 'gemini-3.5-flash-lite';
           const endpoint = useUserKey
-            ? `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(state.apiKey.trim())}`
+            ? `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:generateContent?key=${encodeURIComponent(state.apiKey.trim())}`
             : PROXY_URL;
 
           if (endpoint) {
             try {
-              const modeObj = MODES.find(m => m.id === state.activeMode) || MODES[0];
-              const systemInstruction = `You are Nova, a concise, helpful personal assistant operating in ${modeObj.name} mode (${modeObj.desc}).${state.userName ? ' The user is named ' + state.userName + '.' : ''}`;
-              const contents = chatHistory.slice(-10).map(m => ({
+              const systemInstruction = buildSystemPrompt();
+              const contents = chatHistory.slice(-12).map(m => ({
                 role: m.role === 'user' ? 'user' : 'model',
                 parts: [{ text: m.text }],
               }));
@@ -1480,15 +1612,35 @@ Right now I'm running on my built-in **Smart Local Engine**. Here are a few quic
               if (!res.ok) throw new Error('API HTTP ' + res.status);
               const data = await res.json();
               const replyText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-              if (replyText) return replyText;
+              if (replyText) {
+                updateAiStatusDot(true);
+                return replyText;
+              }
             } catch (err) {
-              showToast('Cloud AI unavailable — used Local Engine', 'error');
+              updateAiStatusDot(false);
             }
           }
+
+          // Check if local engine has a specialized answer; if not, try live Wikipedia knowledge lookup!
+          const localAns = generateLocalReply(userText);
+          if (!localAns.startsWith('I heard you:')) {
+            return localAns;
+          }
+          const wikiAns = await tryLiveKnowledgeLookup(userText);
+          if (wikiAns) return wikiAns;
+          return localAns;
         }
-        // Slight natural delay for local engine
-        await new Promise(r => setTimeout(r, 260));
+
+        await new Promise(r => setTimeout(r, 220));
         return generateLocalReply(userText);
+      }
+
+      function updateAiStatusDot(connected) {
+        const dot = document.getElementById('aiStatusDot');
+        if (!dot) return;
+        dot.className = connected
+          ? 'w-2 h-2 rounded-full bg-emerald-500 shrink-0'
+          : 'w-2 h-2 rounded-full bg-amber-500 shrink-0';
       }
 
       // Rendering functions
@@ -2535,6 +2687,66 @@ Right now I'm running on my built-in **Smart Local Engine**. Here are a few quic
           showToast(type === 'workout' ? 'Workout logged' : 'Meal logged');
         });
         document.getElementById('quickWorkoutBtn').addEventListener('click', () => sendMessage('/workout'));
+
+        // AI Brain Modal events
+        const brainModal = document.getElementById('aiBrainModal');
+        document.getElementById('openAiBrainBtn').addEventListener('click', () => {
+          document.getElementById('aiModelSelect').value = state.aiModel || 'gemini-3.5-flash-lite';
+          document.getElementById('aiPersonaSelect').value = state.aiPersona || 'peer';
+          document.getElementById('aiCustomPromptInput').value = state.aiCustomPrompt || '';
+          document.getElementById('aiWorkspaceContextCheck').checked = state.aiWorkspaceContext !== false;
+          document.getElementById('brainApiKeyInput').value = state.apiKey || '';
+          brainModal.classList.remove('hidden');
+          brainModal.classList.add('flex');
+          lucide.createIcons();
+        });
+        document.getElementById('closeAiBrainModal').addEventListener('click', () => {
+          brainModal.classList.add('hidden');
+          brainModal.classList.remove('flex');
+        });
+        document.getElementById('saveAiBrainBtn').addEventListener('click', () => {
+          state.aiModel = document.getElementById('aiModelSelect').value;
+          state.aiPersona = document.getElementById('aiPersonaSelect').value;
+          state.aiCustomPrompt = document.getElementById('aiCustomPromptInput').value.trim();
+          state.aiWorkspaceContext = document.getElementById('aiWorkspaceContextCheck').checked;
+          state.apiKey = document.getElementById('brainApiKeyInput').value.trim();
+          saveState();
+          renderHeader();
+          updateAiStatusDot(Boolean(state.apiKey && state.apiKey.length > 10));
+          brainModal.classList.add('hidden');
+          brainModal.classList.remove('flex');
+          showToast('AI Brain settings saved');
+        });
+        document.getElementById('testAiConnBtn').addEventListener('click', async () => {
+          const statusEl = document.getElementById('aiTestStatusText');
+          const key = document.getElementById('brainApiKeyInput').value.trim();
+          const modelId = document.getElementById('aiModelSelect').value;
+          const endpoint = key.length > 10
+            ? `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:generateContent?key=${encodeURIComponent(key)}`
+            : PROXY_URL;
+          statusEl.textContent = 'Testing connection...';
+          statusEl.className = 'text-[11px] text-indigo-600 dark:text-indigo-400';
+          const t0 = Date.now();
+          try {
+            const res = await fetch(endpoint, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: 'Reply with only the word: Ready' }] }] }),
+            });
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            const data = await res.json();
+            const txt = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+            if (!txt) throw new Error('Empty response');
+            const ms = Date.now() - t0;
+            updateAiStatusDot(true);
+            statusEl.textContent = `Connected (${ms}ms) — live AI is ready!`;
+            statusEl.className = 'text-[11px] font-semibold text-emerald-600 dark:text-emerald-400';
+          } catch (err) {
+            updateAiStatusDot(false);
+            statusEl.textContent = `Not connected (${err.message}). Paste a free Gemini API key above.`;
+            statusEl.className = 'text-[11px] font-medium text-rose-600 dark:text-rose-400';
+          }
+        });
 
         setupVoiceInput();
       }
