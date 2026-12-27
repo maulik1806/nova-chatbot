@@ -374,7 +374,7 @@
         <div>
           <label for="apiKeyInput" class="block text-xs font-medium mb-1">Optional Gemini API Key (for live cloud AI)</label>
           <input id="apiKeyInput" type="password" placeholder="Leave blank to use Smart Local Engine" class="w-full px-3 py-2 text-sm rounded-lg bg-slate-100 dark:bg-slate-800 border border-transparent focus:border-indigo-500 outline-none" />
-          <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Stored only in your browser. Without a key, Nova runs 100% locally using its built-in assistant engine.</p>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Live Gemini AI is enabled automatically via your Cloudflare Worker proxy. Enter a key here only if you want to override it in this browser.</p>
         </div>
         <div class="pt-3 border-t border-slate-200 dark:border-slate-800 space-y-2">
           <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Backup &amp; Portability</p>
@@ -406,6 +406,7 @@
       'use strict';
 
       const STORAGE_KEY = 'nova_chatbot_state_v1';
+      const PROXY_URL = 'https://nova-chatbot.maulikjain8134.workers.dev';
 
       const MODES = [
         { id: 'general', name: 'General', icon: 'sparkles', desc: 'Everyday Q&A, math, planning & tools' },
@@ -1188,35 +1189,56 @@ Right now I'm running on my built-in **Smart Local Engine**. Here are a few quic
 - Click **Teach Bot** in the sidebar to teach me custom answers, or add an optional **Gemini API key** in **Settings** for full cloud AI replies.`;
       }
 
-      // Optional Gemini Cloud API Call (falls back cleanly to local engine)
+      // Gemini Cloud AI via Cloudflare Worker Proxy (or optional personal key), with Local Engine fallback
       async function generateReply(userText, chatHistory) {
-        if (state.apiKey && state.apiKey.trim().length > 10) {
-          try {
-            const modeObj = MODES.find(m => m.id === state.activeMode) || MODES[0];
-            const systemInstruction = `You are Nova, a concise, helpful personal assistant operating in ${modeObj.name} mode (${modeObj.desc}).${state.userName ? ' The user is named ' + state.userName + '.' : ''}`;
-            const contents = chatHistory.slice(-10).map(m => ({
-              role: m.role === 'user' ? 'user' : 'model',
-              parts: [{ text: m.text }],
-            }));
-            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(state.apiKey.trim())}`;
-            const res = await fetch(url, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                system_instruction: { parts: [{ text: systemInstruction }] },
-                contents,
-              }),
-            });
-            if (!res.ok) throw new Error('API HTTP ' + res.status);
-            const data = await res.json();
-            const replyText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-            if (replyText) return replyText;
-          } catch (err) {
-            showToast('Cloud API unavailable — used Local Engine', 'error');
+        // Keep local instant actions working seamlessly even with Cloud AI enabled
+        const lower = (userText || '').trim().toLowerCase();
+        const isLocalToolCmd =
+          lower === '/clear' ||
+          lower.startsWith('/task ') ||
+          lower.startsWith('/note ') ||
+          lower.startsWith('/timer') ||
+          /^(?:add|create|new)\s+(?:a\s+)?(?:task|todo|to-do)/i.test(lower) ||
+          /^(?:complete|finish|done|check)\s+task\s+#?\d+/i.test(lower) ||
+          /^(?:save|add|take|new)\s+(?:a\s+)?note/i.test(lower) ||
+          /(?:start|set)\s+(?:a\s+)?\d+(?:\.\d+)?\s*(?:min|mins|minute|minutes|m)\s*(?:focus\s*)?timer/i.test(lower) ||
+          lower.includes('pause timer') ||
+          lower.includes('stop timer') ||
+          lower.includes('reset timer');
+
+        if (!isLocalToolCmd) {
+          const useUserKey = state.apiKey && state.apiKey.trim().length > 10;
+          const endpoint = useUserKey
+            ? `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(state.apiKey.trim())}`
+            : PROXY_URL;
+
+          if (endpoint) {
+            try {
+              const modeObj = MODES.find(m => m.id === state.activeMode) || MODES[0];
+              const systemInstruction = `You are Nova, a concise, helpful personal assistant operating in ${modeObj.name} mode (${modeObj.desc}).${state.userName ? ' The user is named ' + state.userName + '.' : ''}`;
+              const contents = chatHistory.slice(-10).map(m => ({
+                role: m.role === 'user' ? 'user' : 'model',
+                parts: [{ text: m.text }],
+              }));
+              const res = await fetch(endpoint, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  system_instruction: { parts: [{ text: systemInstruction }] },
+                  contents,
+                }),
+              });
+              if (!res.ok) throw new Error('API HTTP ' + res.status);
+              const data = await res.json();
+              const replyText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+              if (replyText) return replyText;
+            } catch (err) {
+              showToast('Cloud AI unavailable — used Local Engine', 'error');
+            }
           }
         }
         // Slight natural delay for local engine
-        await new Promise(r => setTimeout(r, 320));
+        await new Promise(r => setTimeout(r, 260));
         return generateLocalReply(userText);
       }
 
@@ -1254,7 +1276,7 @@ Right now I'm running on my built-in **Smart Local Engine**. Here are a few quic
         const modeObj = MODES.find(m => m.id === state.activeMode) || MODES[0];
         document.getElementById('activeModePill').textContent = modeObj.name + ' Mode';
         const badge = document.getElementById('engineBadge');
-        if (state.apiKey && state.apiKey.trim().length > 10) {
+        if ((state.apiKey && state.apiKey.trim().length > 10) || PROXY_URL) {
           badge.textContent = 'Gemini Cloud AI';
           badge.className = 'text-[11px] text-indigo-600 dark:text-indigo-400 font-medium truncate';
         } else {
