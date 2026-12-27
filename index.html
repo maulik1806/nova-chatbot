@@ -274,6 +274,9 @@
         <button type="button" data-tool-tab="tasks" class="tool-tab px-2 py-1.5 rounded-lg text-xs font-medium bg-indigo-50 text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300 transition">Tasks</button>
         <button type="button" data-tool-tab="notes" class="tool-tab px-2 py-1.5 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition">Notes</button>
         <button type="button" data-tool-tab="timer" class="tool-tab px-2 py-1.5 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition">Timer</button>
+        <button type="button" data-tool-tab="study" class="tool-tab px-2 py-1.5 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition">Study</button>
+        <button type="button" data-tool-tab="life" class="tool-tab px-2 py-1.5 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition">Life Hub</button>
+        <button type="button" data-tool-tab="fitness" class="tool-tab px-2 py-1.5 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition">Fitness</button>
       </div>
 
       <!-- Tasks Tab -->
@@ -321,6 +324,112 @@
           </div>
         </div>
         <p class="mt-4 text-xs text-slate-500 dark:text-slate-400 leading-relaxed">Tip: You can also type <span class="font-medium text-slate-700 dark:text-slate-200">"start 10 min timer"</span> directly in chat.</p>
+      </div>
+
+      <!-- Study Tab: Flashcards & Quick Quiz -->
+      <div id="tabStudy" class="hidden flex-1 flex flex-col overflow-y-auto chat-scroll p-3 space-y-3">
+        <div class="rounded-2xl bg-gradient-to-br from-indigo-50 to-violet-50 dark:from-indigo-950/40 dark:to-violet-950/40 border border-indigo-200/70 dark:border-indigo-800/60 p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between text-[11px] font-semibold text-indigo-600 dark:text-indigo-300">
+            <span id="flashcardCounter">Card 1 of 3</span>
+            <span id="flashcardSideBadge" class="px-2 py-0.5 rounded-full bg-white/80 dark:bg-slate-900/60">Question</span>
+          </div>
+          <button id="flashcardBox" type="button" class="w-full min-h-[96px] p-3 rounded-xl bg-white dark:bg-slate-900 border border-indigo-100 dark:border-slate-800 text-left text-xs leading-relaxed font-medium text-slate-800 dark:text-slate-100 hover:border-indigo-400 transition flex items-center justify-center text-center">
+            Click to flip flashcard
+          </button>
+          <div class="flex items-center justify-between gap-1.5">
+            <button id="prevCardBtn" type="button" class="flex-1 py-1.5 rounded-lg text-xs font-medium bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 transition">Prev</button>
+            <button id="flipCardBtn" type="button" class="flex-1 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white transition">Flip</button>
+            <button id="nextCardBtn" type="button" class="flex-1 py-1.5 rounded-lg text-xs font-medium bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 transition">Next</button>
+          </div>
+        </div>
+
+        <!-- Add Flashcard Form -->
+        <form id="addCardForm" class="space-y-1.5 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-800">
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Add Flashcard</p>
+          <input id="newCardQ" type="text" placeholder="Question or term..." class="w-full px-2.5 py-1.5 text-xs rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:border-indigo-500 outline-none" required />
+          <input id="newCardA" type="text" placeholder="Answer or definition..." class="w-full px-2.5 py-1.5 text-xs rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:border-indigo-500 outline-none" required />
+          <button type="submit" class="w-full py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium transition">Save Card</button>
+        </form>
+
+        <!-- Mini Interactive Quiz -->
+        <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-800 space-y-2">
+          <div class="flex items-center justify-between">
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Quick Quiz</p>
+            <span id="quizScoreBadge" class="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">Score: 0</span>
+          </div>
+          <div id="quizArea" class="space-y-2">
+            <button id="startQuizBtn" type="button" class="w-full py-2 rounded-lg bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold transition">Start 3-Question Quiz</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Life Hub Tab: Expenses & Habit Streaks -->
+      <div id="tabLife" class="hidden flex-1 flex flex-col overflow-y-auto chat-scroll p-3 space-y-3">
+        <!-- Expenses -->
+        <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-800 space-y-2">
+          <div class="flex items-center justify-between">
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Daily Expenses</p>
+            <span id="expenseTotalBadge" class="text-xs font-bold text-indigo-600 dark:text-indigo-400">₹0</span>
+          </div>
+          <form id="addExpenseForm" class="flex gap-1.5">
+            <input id="expenseTitleInput" type="text" placeholder="Item (e.g. Lunch)" class="flex-1 min-w-0 px-2.5 py-1.5 text-xs rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:border-indigo-500 outline-none" required />
+            <input id="expenseAmountInput" type="number" min="1" step="any" placeholder="₹" class="w-16 px-2 py-1.5 text-xs rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:border-indigo-500 outline-none" required />
+            <button type="submit" class="px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium transition">+</button>
+          </form>
+          <div id="expensesList" class="space-y-1 max-h-36 overflow-y-auto chat-scroll"></div>
+        </div>
+
+        <!-- Habit Streaks -->
+        <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-800 space-y-2">
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Habit Streaks</p>
+          <form id="addHabitForm" class="flex gap-1.5">
+            <input id="habitNameInput" type="text" placeholder="New habit (e.g. Read 15m)" class="flex-1 min-w-0 px-2.5 py-1.5 text-xs rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:border-indigo-500 outline-none" required />
+            <button type="submit" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium transition">Add</button>
+          </form>
+          <div id="habitsList" class="space-y-1.5"></div>
+        </div>
+      </div>
+
+      <!-- Fitness Tab: Water, Calories & Workouts -->
+      <div id="tabFitness" class="hidden flex-1 flex flex-col overflow-y-auto chat-scroll p-3 space-y-3">
+        <!-- Water Tracker -->
+        <div class="p-3 rounded-xl bg-sky-50/70 dark:bg-sky-950/30 border border-sky-200/70 dark:border-sky-900/50 space-y-2">
+          <div class="flex items-center justify-between">
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-sky-700 dark:text-sky-300">Water Intake</p>
+            <span id="waterCountText" class="text-xs font-bold text-sky-700 dark:text-sky-300">0 / 8 glasses</span>
+          </div>
+          <div class="w-full h-2 rounded-full bg-sky-200/70 dark:bg-sky-900/60 overflow-hidden">
+            <div id="waterProgressBar" class="h-full bg-sky-500 transition-all duration-300" style="width: 0%"></div>
+          </div>
+          <div class="flex gap-1.5">
+            <button id="waterMinusBtn" type="button" class="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-sky-200 dark:border-sky-800 text-xs font-semibold hover:bg-sky-50 dark:hover:bg-slate-700 transition">-1</button>
+            <button id="waterPlusBtn" type="button" class="flex-1 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold transition">+1 Glass (250ml)</button>
+          </div>
+        </div>
+
+        <!-- Calories & Workouts Log -->
+        <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-800 space-y-2">
+          <div class="flex items-center justify-between">
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Meals &amp; Workouts</p>
+            <span id="caloriesTotalBadge" class="text-xs font-bold text-emerald-600 dark:text-emerald-400">0 kcal</span>
+          </div>
+          <form id="addFitnessForm" class="space-y-1.5">
+            <div class="flex gap-1.5">
+              <select id="fitnessTypeInput" class="px-2 py-1.5 text-xs rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 outline-none">
+                <option value="meal">Meal</option>
+                <option value="workout">Workout</option>
+              </select>
+              <input id="fitnessNameInput" type="text" placeholder="e.g. Oats or 20m run" class="flex-1 min-w-0 px-2.5 py-1.5 text-xs rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:border-indigo-500 outline-none" required />
+            </div>
+            <div class="flex gap-1.5">
+              <input id="fitnessCalsInput" type="number" min="0" placeholder="Calories (optional)" class="flex-1 px-2.5 py-1.5 text-xs rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:border-indigo-500 outline-none" />
+              <button type="submit" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium transition">Log</button>
+            </div>
+          </form>
+          <div id="fitnessLogList" class="space-y-1 max-h-36 overflow-y-auto chat-scroll"></div>
+        </div>
+
+        <button id="quickWorkoutBtn" type="button" class="w-full py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">Generate 20-Min Home Workout in Chat</button>
       </div>
     </aside>
   </div>
@@ -413,6 +522,9 @@
         { id: 'productivity', name: 'Focus', icon: 'check-circle-2', desc: 'Tasks, timers & daily schedules' },
         { id: 'writing', name: 'Writing', icon: 'pen-tool', desc: 'Emails, summaries & text analysis' },
         { id: 'coding', name: 'Code', icon: 'code-2', desc: 'Snippets, JSON tools & dev tips' },
+        { id: 'study', name: 'Study', icon: 'graduation-cap', desc: 'Flashcards, quizzes & exam prep tutor' },
+        { id: 'life', name: 'Life Hub', icon: 'wallet', desc: 'Expenses, habit streaks & personal goals' },
+        { id: 'fitness', name: 'Fitness', icon: 'dumbbell', desc: 'Workouts, meals & daily water coaching' },
       ];
 
       const WELCOME_CARDS = [
@@ -431,6 +543,12 @@
         { cmd: '/email', desc: 'Draft a polite follow-up email', autoSend: true },
         { cmd: '/analyze ', desc: 'Analyze text readability & keywords', autoSend: false },
         { cmd: '/password', desc: 'Generate a strong 16-character password', autoSend: true },
+        { cmd: '/quiz', desc: 'Launch a quick study quiz in chat', autoSend: true },
+        { cmd: '/flashcard ', desc: 'Add flashcard (Q: ... A: ...)', autoSend: false },
+        { cmd: '/expense ', desc: 'Log an expense (e.g. /expense 250 lunch)', autoSend: false },
+        { cmd: '/habit ', desc: 'Add a daily habit to track streaks', autoSend: false },
+        { cmd: '/workout', desc: 'Generate a 20-min home workout routine', autoSend: true },
+        { cmd: '/water', desc: 'Log +1 glass of water in Fitness tab', autoSend: true },
         { cmd: '/clear', desc: 'Clear messages in this conversation', autoSend: true },
       ];
 
@@ -449,8 +567,34 @@
           { id: 'n1', text: 'Type "save note ..." in chat to capture ideas quickly.', createdAt: Date.now() },
         ],
         customRules: [],
+        flashcards: [
+          { id: 'fc1', q: 'What does HTTP status code 404 mean?', a: 'Not Found — the requested resource does not exist on the server.' },
+          { id: 'fc2', q: 'What is Big-O time complexity of Binary Search?', a: 'O(log n) on a sorted array.' },
+          { id: 'fc3', q: 'What is the powerhouse organelle of a eukaryotic cell?', a: 'Mitochondria — generates most of the cell’s ATP energy.' },
+        ],
+        expenses: [
+          { id: 'ex1', title: 'Coffee & snack', amount: 180, ts: Date.now() },
+        ],
+        habits: [
+          { id: 'hb1', name: 'Read 15 minutes', streak: 2, doneToday: false },
+          { id: 'hb2', name: '20-min walk or workout', streak: 1, doneToday: false },
+        ],
+        waterGlasses: 2,
+        fitnessLogs: [
+          { id: 'ft1', type: 'meal', name: 'Oats & banana bowl', cals: 340, ts: Date.now() },
+        ],
         activeToolTab: 'tasks',
       };
+
+      let currentCardIdx = 0;
+      let cardFlipped = false;
+      let activeQuizIdx = -1;
+      let quizScore = 0;
+      const QUIZ_BANK = [
+        { q: 'Which data structure uses LIFO (Last In, First Out)?', opts: ['Queue', 'Stack', 'Linked List', 'Hash Map'], ans: 1 },
+        { q: 'What is the derivative of x² with respect to x?', opts: ['x', '2x', 'x²/2', '2'], ans: 1 },
+        { q: 'Which HTTP method is idempotent and used to update a resource?', opts: ['POST', 'PUT', 'CONNECT', 'PATCH'], ans: 1 },
+      ];
 
       // Timer runtime state
       let timerSecondsLeft = 25 * 60;
@@ -848,6 +992,101 @@
         if (lower === '/password') return generateLocalReply('generate a strong password');
         if (lower.startsWith('/analyze ')) return generateLocalReply('analyze: ' + raw.slice(9));
 
+        // 1b-2. Study, Life Hub & Fitness commands
+        if (lower === '/quiz' || lower.includes('quiz me') || lower.includes('start quiz')) {
+          switchToolTab('study');
+          const panel = document.getElementById('rightPanel');
+          panel.classList.remove('hidden');
+          panel.classList.add('flex');
+          startMiniQuiz();
+          return `I've started an interactive **3-Question Quiz** in the **Study** tab on the right! Answer each question to track your score, or add your own flashcards with \`/flashcard Q: ... A: ...\`.`;
+        }
+
+        const fcMatch = raw.match(/^(?:\/flashcard|add\s+flashcard)\s+q\s*:\s*(.+?)\s+a\s*:\s*(.+)$/i);
+        if (fcMatch) {
+          state.flashcards.unshift({ id: uid('fc'), q: fcMatch[1].trim(), a: fcMatch[2].trim() });
+          currentCardIdx = 0;
+          cardFlipped = false;
+          saveState();
+          renderFlashcards();
+          switchToolTab('study');
+          return `Added your new flashcard to the **Study** tab!
+- **Q:** ${fcMatch[1].trim()}
+- **A:** ${fcMatch[2].trim()}`;
+        }
+
+        const expMatch = raw.match(/^(?:\/expense|spent|log\s+expense)\s+₹?(\d+(?:\.\d+)?)\s+(?:on\s+)?(.+)$/i) ||
+                         raw.match(/^spent\s+(.+?)\s+₹?(\d+(?:\.\d+)?)$/i);
+        if (expMatch) {
+          const isAmtFirst = /^\d/.test(expMatch[1]);
+          const amt = parseFloat(isAmtFirst ? expMatch[1] : expMatch[2]);
+          const title = (isAmtFirst ? expMatch[2] : expMatch[1]).trim();
+          state.expenses.unshift({ id: uid('ex'), title, amount: amt, ts: Date.now() });
+          saveState();
+          renderLifeHub();
+          switchToolTab('life');
+          const total = state.expenses.reduce((s, e) => s + Number(e.amount || 0), 0);
+          return `Logged **₹${amt}** for **${title}** in your **Life Hub** tab. Your tracked total is now **₹${total}**.`;
+        }
+
+        const habitMatch = raw.match(/^(?:\/habit|add\s+habit)\s+(.+)$/i);
+        if (habitMatch) {
+          const hName = habitMatch[1].trim();
+          state.habits.unshift({ id: uid('hb'), name: hName, streak: 0, doneToday: false });
+          saveState();
+          renderLifeHub();
+          switchToolTab('life');
+          return `Added habit **"${hName}"** to your **Life Hub** tab! Tap the check-in button daily to grow your streak.`;
+        }
+
+        if (lower === '/water' || lower.includes('drank water') || /log\s+\d*\s*glass/i.test(lower)) {
+          const gm = lower.match(/(\d+)\s*glass/i);
+          const add = gm ? Math.min(8, Math.max(1, parseInt(gm[1], 10))) : 1;
+          state.waterGlasses = Math.min(16, (state.waterGlasses || 0) + add);
+          saveState();
+          renderFitness();
+          switchToolTab('fitness');
+          return `Logged **+${add} glass(es) of water**! You're at **${state.waterGlasses} / 8 glasses** today in the **Fitness** tab.`;
+        }
+
+        const fitMatch = raw.match(/^log\s+(meal|workout)\s+(.+)$/i);
+        if (fitMatch) {
+          const type = fitMatch[1].toLowerCase();
+          const rest = fitMatch[2].trim();
+          const calM = rest.match(/(\d+)\s*(?:kcal|cal|calories)/i);
+          const cals = calM ? parseInt(calM[1], 10) : 0;
+          const name = rest.replace(/\d+\s*(?:kcal|cal|calories)/i, '').trim() || rest;
+          state.fitnessLogs.unshift({ id: uid('ft'), type, name, cals, ts: Date.now() });
+          saveState();
+          renderFitness();
+          switchToolTab('fitness');
+          return `Logged ${type} **"${name}"**${cals ? ` (**${cals} kcal**)` : ''} in your **Fitness** tab!`;
+        }
+
+        if (lower === '/workout' || lower.includes('workout plan') || lower.includes('home workout')) {
+          return `### 20-Minute No-Equipment Home Workout
+1. **Warm-Up (3 min):** Jumping jacks, arm circles, and bodyweight squats.
+2. **Circuit — 3 Rounds (40s work / 20s rest):**
+   - Push-ups (or incline push-ups)
+   - Bodyweight squats
+   - Plank hold
+   - Reverse lunges
+   - Mountain climbers
+3. **Cool-Down (2 min):** Hamstring stretch, chest opener, and deep breathing.
+
+Say \`start 20 min timer\` or \`log workout 20m home circuit 180 kcal\` when you finish!`;
+        }
+
+        if (lower.includes('meal plan') || lower.includes('high protein meal')) {
+          return `### Balanced High-Protein Day Plan
+- **Breakfast:** Oats with milk/curd, banana, peanut butter, and chia seeds (~420 kcal)
+- **Lunch:** Dal or grilled paneer/chicken, 2 rotis or brown rice, and cucumber-tomato salad (~580 kcal)
+- **Snack:** Roasted chana, sprouts chaat, or Greek yogurt with fruit (~220 kcal)
+- **Dinner:** Stir-fried tofu/eggs/paneer with mixed veggies and light soup (~460 kcal)
+
+Say \`log meal Paneer bowl 520 kcal\` to track meals in your **Fitness** tab.`;
+        }
+
         // 1c. Text utilities (case & Base64)
         const upperM = raw.match(/^uppercase\s*:\s*([\s\S]+)$/i);
         if (upperM) return `\`\`\`text
@@ -1204,12 +1443,22 @@ Right now I'm running on my built-in **Smart Local Engine**. Here are a few quic
           /(?:start|set)\s+(?:a\s+)?\d+(?:\.\d+)?\s*(?:min|mins|minute|minutes|m)\s*(?:focus\s*)?timer/i.test(lower) ||
           lower.includes('pause timer') ||
           lower.includes('stop timer') ||
-          lower.includes('reset timer');
+          lower.includes('reset timer') ||
+          lower === '/quiz' ||
+          lower.startsWith('/flashcard ') ||
+          /^add\s+flashcard/i.test(lower) ||
+          lower.startsWith('/expense ') ||
+          /^(?:spent|log\s+expense)/i.test(lower) ||
+          lower.startsWith('/habit ') ||
+          /^add\s+habit/i.test(lower) ||
+          lower === '/water' ||
+          lower.includes('drank water') ||
+          /^log\s+(?:meal|workout)/i.test(lower);
 
         if (!isLocalToolCmd) {
           const useUserKey = state.apiKey && state.apiKey.trim().length > 10;
           const endpoint = useUserKey
-            ? `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(state.apiKey.trim())}`
+            ? `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(state.apiKey.trim())}`
             : PROXY_URL;
 
           if (endpoint) {
@@ -1686,11 +1935,171 @@ Right now I'm running on my built-in **Smart Local Engine**. Here are a few quic
         lucide.createIcons();
       }
 
+      function renderFlashcards() {
+        const cards = state.flashcards || [];
+        const counter = document.getElementById('flashcardCounter');
+        const badge = document.getElementById('flashcardSideBadge');
+        const box = document.getElementById('flashcardBox');
+        if (cards.length === 0) {
+          counter.textContent = '0 cards';
+          badge.textContent = 'Empty';
+          box.textContent = 'Add a flashcard below to start studying!';
+          return;
+        }
+        if (currentCardIdx >= cards.length) currentCardIdx = 0;
+        if (currentCardIdx < 0) currentCardIdx = cards.length - 1;
+        const c = cards[currentCardIdx];
+        counter.textContent = `Card ${currentCardIdx + 1} of ${cards.length}`;
+        badge.textContent = cardFlipped ? 'Answer' : 'Question';
+        box.textContent = cardFlipped ? c.a : c.q;
+      }
+
+      function startMiniQuiz() {
+        activeQuizIdx = 0;
+        quizScore = 0;
+        renderQuiz();
+      }
+
+      function renderQuiz() {
+        const area = document.getElementById('quizArea');
+        document.getElementById('quizScoreBadge').textContent = `Score: ${quizScore}/${QUIZ_BANK.length}`;
+        if (activeQuizIdx < 0) return;
+        if (activeQuizIdx >= QUIZ_BANK.length) {
+          area.innerHTML = `<p class="text-xs font-medium text-slate-700 dark:text-slate-200">Quiz complete! You scored <strong>${quizScore} / ${QUIZ_BANK.length}</strong>.</p>
+            <button id="restartQuizBtn" type="button" class="w-full py-1.5 rounded-lg bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold transition">Play Again</button>`;
+          area.querySelector('#restartQuizBtn').addEventListener('click', startMiniQuiz);
+          return;
+        }
+        const item = QUIZ_BANK[activeQuizIdx];
+        area.innerHTML = `<p class="text-xs font-medium text-slate-800 dark:text-slate-100 leading-relaxed">${activeQuizIdx + 1}. ${escapeHtml(item.q)}</p>
+          <div class="space-y-1">
+            ${item.opts.map((o, idx) => `<button type="button" data-qopt="${idx}" class="quiz-opt w-full text-left px-2.5 py-1.5 rounded-lg text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-violet-500 transition">${escapeHtml(o)}</button>`).join('')}
+          </div>`;
+        area.querySelectorAll('.quiz-opt').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const chosen = Number(btn.getAttribute('data-qopt'));
+            if (chosen === item.ans) {
+              quizScore += 1;
+              showToast('Correct!');
+            } else {
+              showToast(`Answer: ${item.opts[item.ans]}`, 'error');
+            }
+            activeQuizIdx += 1;
+            renderQuiz();
+          });
+        });
+      }
+
+      function renderLifeHub() {
+        const expList = document.getElementById('expensesList');
+        const exps = state.expenses || [];
+        const total = exps.reduce((s, e) => s + Number(e.amount || 0), 0);
+        document.getElementById('expenseTotalBadge').textContent = '₹' + total.toLocaleString();
+        expList.innerHTML = '';
+        if (exps.length === 0) {
+          expList.innerHTML = '<p class="text-[11px] text-slate-400 py-2 text-center">No expenses logged yet</p>';
+        } else {
+          exps.forEach(e => {
+            const row = document.createElement('div');
+            row.className = 'flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-700 text-xs';
+            row.innerHTML = `<span class="truncate">${escapeHtml(e.title)}</span><div class="flex items-center gap-1.5 shrink-0"><span class="font-semibold text-indigo-600 dark:text-indigo-400">₹${e.amount}</span></div>`;
+            const del = document.createElement('button');
+            del.type = 'button';
+            del.className = 'text-slate-400 hover:text-rose-500';
+            del.textContent = '×';
+            del.addEventListener('click', () => {
+              state.expenses = state.expenses.filter(x => x.id !== e.id);
+              saveState();
+              renderLifeHub();
+            });
+            row.querySelector('div').appendChild(del);
+            expList.appendChild(row);
+          });
+        }
+
+        const hList = document.getElementById('habitsList');
+        const habits = state.habits || [];
+        hList.innerHTML = '';
+        if (habits.length === 0) {
+          hList.innerHTML = '<p class="text-[11px] text-slate-400 py-2 text-center">Add a daily habit above</p>';
+        } else {
+          habits.forEach(h => {
+            const row = document.createElement('div');
+            row.className = 'flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-700 text-xs';
+            row.innerHTML = `<span class="truncate font-medium">${escapeHtml(h.name)}</span>`;
+            const right = document.createElement('div');
+            right.className = 'flex items-center gap-1.5 shrink-0';
+            const checkBtn = document.createElement('button');
+            checkBtn.type = 'button';
+            checkBtn.className = h.doneToday
+              ? 'px-2 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300'
+              : 'px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-emerald-50 hover:text-emerald-700 transition';
+            checkBtn.textContent = h.doneToday ? `🔥 ${h.streak}d ✓` : `🔥 ${h.streak}d`;
+            checkBtn.addEventListener('click', () => {
+              h.doneToday = !h.doneToday;
+              h.streak = Math.max(0, h.streak + (h.doneToday ? 1 : -1));
+              saveState();
+              renderLifeHub();
+            });
+            const del = document.createElement('button');
+            del.type = 'button';
+            del.className = 'text-slate-400 hover:text-rose-500';
+            del.textContent = '×';
+            del.addEventListener('click', () => {
+              state.habits = state.habits.filter(x => x.id !== h.id);
+              saveState();
+              renderLifeHub();
+            });
+            right.appendChild(checkBtn);
+            right.appendChild(del);
+            row.appendChild(right);
+            hList.appendChild(row);
+          });
+        }
+      }
+
+      function renderFitness() {
+        const glasses = state.waterGlasses || 0;
+        document.getElementById('waterCountText').textContent = `${glasses} / 8 glasses`;
+        document.getElementById('waterProgressBar').style.width = Math.min(100, Math.round((glasses / 8) * 100)) + '%';
+
+        const logs = state.fitnessLogs || [];
+        const totalCals = logs.filter(l => l.type === 'meal').reduce((s, l) => s + Number(l.cals || 0), 0);
+        document.getElementById('caloriesTotalBadge').textContent = `${totalCals} kcal`;
+
+        const list = document.getElementById('fitnessLogList');
+        list.innerHTML = '';
+        if (logs.length === 0) {
+          list.innerHTML = '<p class="text-[11px] text-slate-400 py-2 text-center">Log a meal or workout above</p>';
+        } else {
+          logs.forEach(l => {
+            const row = document.createElement('div');
+            row.className = 'flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-700 text-xs';
+            const tag = l.type === 'workout' ? '🏋️' : '🥗';
+            row.innerHTML = `<span class="truncate">${tag} ${escapeHtml(l.name)}</span><div class="flex items-center gap-1.5 shrink-0">${l.cals ? `<span class="text-[11px] text-slate-500">${l.cals} kcal</span>` : ''}</div>`;
+            const del = document.createElement('button');
+            del.type = 'button';
+            del.className = 'text-slate-400 hover:text-rose-500';
+            del.textContent = '×';
+            del.addEventListener('click', () => {
+              state.fitnessLogs = state.fitnessLogs.filter(x => x.id !== l.id);
+              saveState();
+              renderFitness();
+            });
+            row.querySelector('div').appendChild(del);
+            list.appendChild(row);
+          });
+        }
+      }
+
       function switchToolTab(tab) {
         state.activeToolTab = tab;
         document.getElementById('tabTasks').classList.toggle('hidden', tab !== 'tasks');
         document.getElementById('tabNotes').classList.toggle('hidden', tab !== 'notes');
         document.getElementById('tabTimer').classList.toggle('hidden', tab !== 'timer');
+        document.getElementById('tabStudy').classList.toggle('hidden', tab !== 'study');
+        document.getElementById('tabLife').classList.toggle('hidden', tab !== 'life');
+        document.getElementById('tabFitness').classList.toggle('hidden', tab !== 'fitness');
 
         document.querySelectorAll('.tool-tab').forEach(btn => {
           const active = btn.getAttribute('data-tool-tab') === tab;
@@ -2056,6 +2465,77 @@ Right now I'm running on my built-in **Smart Local Engine**. Here are a few quic
           showToast('All data reset');
         });
 
+        // Study Tab events
+        document.getElementById('flashcardBox').addEventListener('click', () => { cardFlipped = !cardFlipped; renderFlashcards(); });
+        document.getElementById('flipCardBtn').addEventListener('click', () => { cardFlipped = !cardFlipped; renderFlashcards(); });
+        document.getElementById('prevCardBtn').addEventListener('click', () => { currentCardIdx -= 1; cardFlipped = false; renderFlashcards(); });
+        document.getElementById('nextCardBtn').addEventListener('click', () => { currentCardIdx += 1; cardFlipped = false; renderFlashcards(); });
+        document.getElementById('addCardForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const q = document.getElementById('newCardQ').value.trim();
+          const a = document.getElementById('newCardA').value.trim();
+          if (!q || !a) return;
+          state.flashcards.unshift({ id: uid('fc'), q, a });
+          currentCardIdx = 0;
+          cardFlipped = false;
+          document.getElementById('newCardQ').value = '';
+          document.getElementById('newCardA').value = '';
+          saveState();
+          renderFlashcards();
+          showToast('Flashcard saved');
+        });
+        document.getElementById('startQuizBtn').addEventListener('click', startMiniQuiz);
+
+        // Life Hub events
+        document.getElementById('addExpenseForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const title = document.getElementById('expenseTitleInput').value.trim();
+          const amount = parseFloat(document.getElementById('expenseAmountInput').value);
+          if (!title || !amount || amount <= 0) return;
+          state.expenses.unshift({ id: uid('ex'), title, amount, ts: Date.now() });
+          document.getElementById('expenseTitleInput').value = '';
+          document.getElementById('expenseAmountInput').value = '';
+          saveState();
+          renderLifeHub();
+          showToast('Expense logged');
+        });
+        document.getElementById('addHabitForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const name = document.getElementById('habitNameInput').value.trim();
+          if (!name) return;
+          state.habits.unshift({ id: uid('hb'), name, streak: 0, doneToday: false });
+          document.getElementById('habitNameInput').value = '';
+          saveState();
+          renderLifeHub();
+          showToast('Habit added');
+        });
+
+        // Fitness events
+        document.getElementById('waterPlusBtn').addEventListener('click', () => {
+          state.waterGlasses = Math.min(16, (state.waterGlasses || 0) + 1);
+          saveState();
+          renderFitness();
+        });
+        document.getElementById('waterMinusBtn').addEventListener('click', () => {
+          state.waterGlasses = Math.max(0, (state.waterGlasses || 0) - 1);
+          saveState();
+          renderFitness();
+        });
+        document.getElementById('addFitnessForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const type = document.getElementById('fitnessTypeInput').value;
+          const name = document.getElementById('fitnessNameInput').value.trim();
+          const cals = parseInt(document.getElementById('fitnessCalsInput').value, 10) || 0;
+          if (!name) return;
+          state.fitnessLogs.unshift({ id: uid('ft'), type, name, cals, ts: Date.now() });
+          document.getElementById('fitnessNameInput').value = '';
+          document.getElementById('fitnessCalsInput').value = '';
+          saveState();
+          renderFitness();
+          showToast(type === 'workout' ? 'Workout logged' : 'Meal logged');
+        });
+        document.getElementById('quickWorkoutBtn').addEventListener('click', () => sendMessage('/workout'));
+
         setupVoiceInput();
       }
 
@@ -2069,6 +2549,9 @@ Right now I'm running on my built-in **Smart Local Engine**. Here are a few quic
       renderMessages();
       renderTasks();
       renderNotes();
+      renderFlashcards();
+      renderLifeHub();
+      renderFitness();
       switchToolTab(state.activeToolTab);
       updateTimerUI();
       lucide.createIcons();
