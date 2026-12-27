@@ -1,0 +1,2056 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nova — Personal AI Assistant Chatbot</title>
+  <meta name="description" content="Nova is a fast, personal AI assistant chatbot with multi-chat history, focus timers, tasks, notes, math & unit conversion, custom rules, and optional Gemini cloud AI." />
+  <meta name="theme-color" content="#4f46e5" />
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Nova" />
+  <meta property="og:title" content="Nova — Personal AI Assistant Chatbot" />
+  <meta property="og:description" content="Chat naturally to manage tasks, save notes, run focus timers, draft emails, convert units, or format JSON." />
+  <meta property="og:type" content="website" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%234f46e5'/%3E%3Cstop offset='100%25' stop-color='%237c3aed'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M32 12l6.4 13.6L52 32l-13.6 6.4L32 52l-6.4-13.6L12 32l13.6-6.4L32 12z' fill='none' stroke='white' stroke-width='4.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'ui-sans-serif', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    html, body {
+      height: 100%;
+      overflow-x: hidden;
+    }
+    .chat-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .chat-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .chat-scroll::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.35);
+      border-radius: 9999px;
+    }
+    .chat-scroll::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.55);
+    }
+    @keyframes bounceDot {
+      0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; }
+      40% { transform: scale(1); opacity: 1; }
+    }
+    .typing-dot {
+      animation: bounceDot 1.3s infinite ease-in-out both;
+    }
+    .typing-dot:nth-child(1) { animation-delay: -0.32s; }
+    .typing-dot:nth-child(2) { animation-delay: -0.16s; }
+    .msg-prose pre {
+      overflow-x: auto;
+      border-radius: 0.75rem;
+      padding: 0.875rem 1rem;
+      margin: 0.5rem 0;
+      font-size: 0.84rem;
+      line-height: 1.5;
+    }
+    .msg-prose code:not(pre code) {
+      padding: 0.12rem 0.38rem;
+      border-radius: 0.375rem;
+      font-size: 0.85em;
+    }
+    .msg-prose ul {
+      list-style-type: disc;
+      padding-left: 1.25rem;
+      margin: 0.4rem 0;
+    }
+    .msg-prose ol {
+      list-style-type: decimal;
+      padding-left: 1.25rem;
+      margin: 0.4rem 0;
+    }
+    .msg-prose li {
+      margin: 0.2rem 0;
+    }
+    .msg-prose p + p {
+      margin-top: 0.55rem;
+    }
+    .msg-prose h3 {
+      font-weight: 600;
+      font-size: 0.98rem;
+      margin-top: 0.65rem;
+      margin-bottom: 0.25rem;
+    }
+    .msg-prose table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 0.6rem 0;
+      font-size: 0.82rem;
+    }
+    .msg-prose th, .msg-prose td {
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      padding: 0.4rem 0.6rem;
+      text-align: left;
+    }
+    .msg-prose th {
+      font-weight: 600;
+      background: rgba(148, 163, 184, 0.12);
+    }
+  </style>
+</head>
+<body class="h-full bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 font-sans antialiased selection:bg-indigo-500/20">
+  <div id="app" class="flex h-full w-full overflow-hidden relative">
+
+    <!-- Mobile Backdrop -->
+    <div id="mobileBackdrop" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-30 hidden lg:hidden transition-opacity"></div>
+
+    <!-- Left Sidebar: Conversations & Modes -->
+    <aside id="leftSidebar" class="fixed lg:static inset-y-0 left-0 z-40 w-72 max-w-[85vw] flex flex-col bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-out shrink-0">
+      <!-- Brand + New Chat -->
+      <div class="p-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 flex items-center justify-center text-white shadow-sm shrink-0">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3l2.4 5.6L20 11l-5.6 2.4L12 19l-2.4-5.6L4 11l5.6-2.4L12 3z"/>
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <h1 class="font-semibold text-sm tracking-tight truncate">Nova Assistant</h1>
+            <p id="engineBadge" class="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium truncate">Smart Local Engine</p>
+          </div>
+        </div>
+        <button id="closeLeftBtn" type="button" class="lg:hidden p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="Close sidebar">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="p-3 space-y-2.5">
+        <button id="newChatBtn" type="button" class="w-full flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white text-sm font-medium shadow-xs transition">
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          <span>New Chat</span>
+        </button>
+
+        <!-- Search chats -->
+        <div class="relative">
+          <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+          <input id="chatSearchInput" type="text" placeholder="Search conversations..." class="w-full pl-8 pr-3 py-1.5 text-xs rounded-lg bg-slate-100 dark:bg-slate-800/80 border border-transparent focus:border-indigo-500 focus:bg-white dark:focus:bg-slate-900 outline-none transition" />
+        </div>
+      </div>
+
+      <!-- Assistant Mode Selector -->
+      <div class="px-3 pb-2">
+        <p class="px-1.5 mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Assistant Mode</p>
+        <div id="modeButtons" class="grid grid-cols-2 gap-1.5">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <!-- Conversations List -->
+      <div class="px-3 pt-2 flex items-center justify-between">
+        <p class="px-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Recent Chats</p>
+        <span id="chatCount" class="text-[11px] text-slate-400 px-1.5">0</span>
+      </div>
+      <div id="chatList" class="flex-1 overflow-y-auto chat-scroll px-3 py-2 space-y-1">
+        <!-- Populated by JS -->
+      </div>
+
+      <!-- Bottom Sidebar Actions -->
+      <div class="p-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
+        <button id="openCustomRulesBtn" type="button" class="flex-1 flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+          <i data-lucide="sparkles" class="w-3.5 h-3.5 text-indigo-500"></i>
+          <span>Teach Bot</span>
+        </button>
+        <button id="openSettingsBtn" type="button" class="flex-1 flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+          <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-slate-500"></i>
+          <span>Settings</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Chat Column -->
+    <main class="flex-1 flex flex-col min-w-0 h-full bg-slate-50 dark:bg-slate-950">
+      <!-- Top Header -->
+      <header class="h-14 px-3 sm:px-5 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2 shrink-0 z-10">
+        <div class="flex items-center gap-2 min-w-0">
+          <button id="openLeftBtn" type="button" class="lg:hidden p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="Open menu">
+            <i data-lucide="panel-left" class="w-4 h-4"></i>
+          </button>
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              <h2 id="activeChatTitle" class="font-semibold text-sm truncate">New Conversation</h2>
+              <input id="renameChatInput" type="text" class="hidden px-2 py-0.5 text-sm font-semibold rounded-md bg-slate-100 dark:bg-slate-800 border border-indigo-500 outline-none w-44 sm:w-56" aria-label="Rename conversation" />
+              <button id="renameChatBtn" type="button" class="p-1 rounded-md text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition shrink-0" title="Rename conversation" aria-label="Rename conversation">
+                <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+              </button>
+              <span id="activeModePill" class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-indigo-50 text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300 shrink-0">General</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
+          <!-- Mini Active Timer Pill -->
+          <button id="headerTimerPill" type="button" class="hidden items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300 hover:bg-amber-200 dark:hover:bg-amber-900/60 transition">
+            <i data-lucide="timer" class="w-3.5 h-3.5"></i>
+            <span id="headerTimerText">25:00</span>
+          </button>
+
+          <button id="exportChatBtn" type="button" class="p-2 rounded-lg text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 transition" title="Export chat as Markdown" aria-label="Export chat">
+            <i data-lucide="download" class="w-4 h-4"></i>
+          </button>
+
+          <button id="themeToggleBtn" type="button" class="p-2 rounded-lg text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 transition" title="Toggle light/dark theme" aria-label="Toggle theme">
+            <i data-lucide="moon" class="w-4 h-4 dark:hidden"></i>
+            <i data-lucide="sun" class="w-4 h-4 hidden dark:block"></i>
+          </button>
+
+          <button id="toggleToolsBtn" type="button" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition" aria-label="Toggle workspace tools">
+            <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i>
+            <span class="hidden sm:inline">Tools</span>
+            <span id="taskBadge" class="hidden px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-indigo-600 text-white">0</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Messages Viewport -->
+      <div id="messagesContainer" class="flex-1 overflow-y-auto chat-scroll px-3 sm:px-6 py-5">
+        <div id="messagesInner" class="max-w-3xl mx-auto space-y-5">
+          <!-- Welcome or Messages rendered here -->
+        </div>
+      </div>
+
+      <!-- Composer Bar -->
+      <div class="px-3 sm:px-6 pb-4 pt-2 bg-gradient-to-t from-slate-50 via-slate-50 to-transparent dark:from-slate-950 dark:via-slate-950 shrink-0">
+        <div class="max-w-3xl mx-auto">
+          <!-- Quick command suggestions -->
+          <div id="quickChipsRow" class="flex items-center gap-1.5 overflow-x-auto pb-2 no-scrollbar">
+            <button type="button" data-prompt="Add task Finish project presentation" class="quick-chip shrink-0 px-2.5 py-1 rounded-full text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:border-indigo-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition">+ Add task</button>
+            <button type="button" data-prompt="Start a 25 minute focus timer" class="quick-chip shrink-0 px-2.5 py-1 rounded-full text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:border-indigo-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition">Focus timer</button>
+            <button type="button" data-prompt="Draft a polite follow-up email" class="quick-chip shrink-0 px-2.5 py-1 rounded-full text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:border-indigo-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition">Draft email</button>
+            <button type="button" data-prompt="Calculate 18% of 2450" class="quick-chip shrink-0 px-2.5 py-1 rounded-full text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:border-indigo-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition">Quick math</button>
+            <button type="button" data-prompt="Help me plan my day" class="quick-chip shrink-0 px-2.5 py-1 rounded-full text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:border-indigo-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition">Plan my day</button>
+            <button type="button" data-prompt="Generate a strong password" class="quick-chip shrink-0 px-2.5 py-1 rounded-full text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:border-indigo-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition">Password</button>
+          </div>
+
+          <div class="relative">
+            <div id="slashMenu" class="hidden absolute bottom-full left-0 right-0 mb-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-xl overflow-hidden z-20 max-h-60 overflow-y-auto chat-scroll"></div>
+            <form id="chatForm" class="relative flex items-end gap-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 focus-within:border-indigo-500 dark:focus-within:border-indigo-500 rounded-2xl shadow-sm p-2 transition">
+            <button id="voiceInputBtn" type="button" class="p-2.5 rounded-xl text-slate-500 hover:text-indigo-600 hover:bg-slate-100 dark:hover:bg-slate-800 transition shrink-0" title="Voice input" aria-label="Voice input">
+              <i data-lucide="mic" class="w-4 h-4"></i>
+            </button>
+            <textarea id="chatInput" rows="1" placeholder="Ask Nova anything — math, tasks, notes, writing, code, timers..." class="flex-1 max-h-36 py-2 px-1 bg-transparent text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 outline-none resize-none leading-relaxed"></textarea>
+            <button id="sendBtn" type="submit" class="p-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-40 disabled:cursor-not-allowed text-white transition shrink-0" aria-label="Send message">
+              <i data-lucide="arrow-up" class="w-4 h-4"></i>
+            </button>
+          </form>
+          </div>
+          <p class="text-[11px] text-center text-slate-400 mt-1.5">Press <kbd class="px-1 py-0.5 rounded bg-slate-200/70 dark:bg-slate-800 text-[10px]">Enter</kbd> to send, <kbd class="px-1 py-0.5 rounded bg-slate-200/70 dark:bg-slate-800 text-[10px]">Shift + Enter</kbd> for a new line. Type <span class="font-medium text-slate-500 dark:text-slate-300">/help</span> to see all commands.</p>
+        </div>
+      </div>
+    </main>
+
+    <!-- Right Panel: Live Assistant Tools (Tasks, Notes, Focus Timer) -->
+    <aside id="rightPanel" class="fixed xl:static inset-y-0 right-0 z-40 w-80 max-w-[88vw] hidden xl:flex flex-col bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 shrink-0 shadow-xl xl:shadow-none">
+      <div class="h-14 px-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <i data-lucide="briefcase" class="w-4 h-4 text-indigo-500"></i>
+          <h3 class="font-semibold text-sm">Assistant Workspace</h3>
+        </div>
+        <button id="closeRightBtn" type="button" class="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="Close workspace panel">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Tool Tabs -->
+      <div class="p-2 border-b border-slate-200 dark:border-slate-800 grid grid-cols-3 gap-1">
+        <button type="button" data-tool-tab="tasks" class="tool-tab px-2 py-1.5 rounded-lg text-xs font-medium bg-indigo-50 text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300 transition">Tasks</button>
+        <button type="button" data-tool-tab="notes" class="tool-tab px-2 py-1.5 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition">Notes</button>
+        <button type="button" data-tool-tab="timer" class="tool-tab px-2 py-1.5 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition">Timer</button>
+      </div>
+
+      <!-- Tasks Tab -->
+      <div id="tabTasks" class="flex-1 flex flex-col overflow-hidden p-3">
+        <form id="addTaskForm" class="flex gap-1.5 mb-3">
+          <input id="newTaskInput" type="text" placeholder="Add a quick task..." class="flex-1 px-3 py-2 text-xs rounded-lg bg-slate-100 dark:bg-slate-800 border border-transparent focus:border-indigo-500 outline-none" />
+          <button type="submit" class="px-3 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium transition">Add</button>
+        </form>
+        <div id="tasksList" class="flex-1 overflow-y-auto chat-scroll space-y-1.5">
+          <!-- Populated by JS -->
+        </div>
+        <div class="pt-2.5 mt-2 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between text-[11px] text-slate-400">
+          <span id="tasksSummary">0 remaining</span>
+          <button id="clearDoneTasksBtn" type="button" class="text-indigo-600 dark:text-indigo-400 hover:underline">Clear completed</button>
+        </div>
+      </div>
+
+      <!-- Notes Tab -->
+      <div id="tabNotes" class="hidden flex-1 flex flex-col overflow-hidden p-3">
+        <form id="addNoteForm" class="space-y-2 mb-3">
+          <textarea id="newNoteInput" rows="2" placeholder="Jot down a quick note (or tell Nova 'save note ...')" class="w-full px-3 py-2 text-xs rounded-lg bg-slate-100 dark:bg-slate-800 border border-transparent focus:border-indigo-500 outline-none resize-none"></textarea>
+          <button type="submit" class="w-full py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium transition">Save Note</button>
+        </form>
+        <div id="notesList" class="flex-1 overflow-y-auto chat-scroll space-y-2">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <!-- Timer Tab -->
+      <div id="tabTimer" class="hidden flex-1 flex flex-col p-4">
+        <div class="rounded-2xl bg-slate-100 dark:bg-slate-800/70 p-5 text-center space-y-4">
+          <p id="timerModeLabel" class="text-xs font-semibold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">Focus Session</p>
+          <div id="timerDisplay" class="text-4xl font-bold tracking-tight tabular-nums">25:00</div>
+          <div class="flex items-center justify-center gap-2">
+            <button id="timerStartPauseBtn" type="button" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition">Start</button>
+            <button id="timerResetBtn" type="button" class="px-4 py-2 rounded-xl bg-white dark:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-600 text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-600 transition">Reset</button>
+          </div>
+        </div>
+        <div class="mt-4">
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">Presets</p>
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" data-timer-mins="5" class="timer-preset py-2 rounded-lg text-xs font-medium bg-slate-100 dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-indigo-950/60 hover:text-indigo-600 dark:hover:text-indigo-300 transition">5 min</button>
+            <button type="button" data-timer-mins="15" class="timer-preset py-2 rounded-lg text-xs font-medium bg-slate-100 dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-indigo-950/60 hover:text-indigo-600 dark:hover:text-indigo-300 transition">15 min</button>
+            <button type="button" data-timer-mins="25" class="timer-preset py-2 rounded-lg text-xs font-medium bg-slate-100 dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-indigo-950/60 hover:text-indigo-600 dark:hover:text-indigo-300 transition">25 min</button>
+          </div>
+        </div>
+        <p class="mt-4 text-xs text-slate-500 dark:text-slate-400 leading-relaxed">Tip: You can also type <span class="font-medium text-slate-700 dark:text-slate-200">"start 10 min timer"</span> directly in chat.</p>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Teach Bot (Custom Q&A Rules) Modal -->
+  <div id="customRulesModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden flex flex-col max-h-[85vh]">
+      <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <div>
+          <h3 class="font-semibold text-base">Teach Nova Custom Replies</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Add custom triggers so Nova remembers your shortcuts or facts.</p>
+        </div>
+        <button id="closeCustomRulesModal" type="button" class="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="Close modal">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="p-5 overflow-y-auto chat-scroll space-y-4">
+        <form id="addRuleForm" class="space-y-2.5 bg-slate-50 dark:bg-slate-800/50 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800">
+          <div>
+            <label for="ruleTriggerInput" class="block text-xs font-medium mb-1">When my message includes:</label>
+            <input id="ruleTriggerInput" type="text" placeholder="e.g., wifi password or standup template" class="w-full px-3 py-2 text-xs rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:border-indigo-500 outline-none" required />
+          </div>
+          <div>
+            <label for="ruleReplyInput" class="block text-xs font-medium mb-1">Nova should reply:</label>
+            <textarea id="ruleReplyInput" rows="2" placeholder="e.g., Yesterday: ... Today: ... Blockers: ..." class="w-full px-3 py-2 text-xs rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:border-indigo-500 outline-none resize-none" required></textarea>
+          </div>
+          <button type="submit" class="w-full py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition">Save Custom Reply</button>
+        </form>
+        <div>
+          <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Saved Rules</p>
+          <div id="customRulesList" class="space-y-2"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settingsModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-md shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <h3 class="font-semibold text-base">Assistant Settings</h3>
+        <button id="closeSettingsModal" type="button" class="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="Close settings">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="p-5 space-y-4">
+        <div>
+          <label for="userNameInput" class="block text-xs font-medium mb-1">Your Name (optional)</label>
+          <input id="userNameInput" type="text" placeholder="e.g., Alex" class="w-full px-3 py-2 text-sm rounded-lg bg-slate-100 dark:bg-slate-800 border border-transparent focus:border-indigo-500 outline-none" />
+        </div>
+        <div>
+          <label for="apiKeyInput" class="block text-xs font-medium mb-1">Optional Gemini API Key (for live cloud AI)</label>
+          <input id="apiKeyInput" type="password" placeholder="Leave blank to use Smart Local Engine" class="w-full px-3 py-2 text-sm rounded-lg bg-slate-100 dark:bg-slate-800 border border-transparent focus:border-indigo-500 outline-none" />
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Stored only in your browser. Without a key, Nova runs 100% locally using its built-in assistant engine.</p>
+        </div>
+        <div class="pt-3 border-t border-slate-200 dark:border-slate-800 space-y-2">
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Backup &amp; Portability</p>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="exportBackupBtn" type="button" class="flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i>
+              <span>Export Backup</span>
+            </button>
+            <button id="importBackupBtn" type="button" class="flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition">
+              <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+              <span>Import Backup</span>
+            </button>
+            <input id="importBackupInput" type="file" accept=".json,application/json" class="hidden" />
+          </div>
+        </div>
+        <div class="flex items-center justify-between pt-2 border-t border-slate-200 dark:border-slate-800">
+          <button id="clearAllDataBtn" type="button" class="text-xs font-medium text-rose-600 hover:text-rose-700 dark:text-rose-400 hover:underline">Reset all chats &amp; data</button>
+          <button id="saveSettingsBtn" type="button" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition">Save Settings</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'nova_chatbot_state_v1';
+
+      const MODES = [
+        { id: 'general', name: 'General', icon: 'sparkles', desc: 'Everyday Q&A, math, planning & tools' },
+        { id: 'productivity', name: 'Focus', icon: 'check-circle-2', desc: 'Tasks, timers & daily schedules' },
+        { id: 'writing', name: 'Writing', icon: 'pen-tool', desc: 'Emails, summaries & text analysis' },
+        { id: 'coding', name: 'Code', icon: 'code-2', desc: 'Snippets, JSON tools & dev tips' },
+      ];
+
+      const WELCOME_CARDS = [
+        { title: 'Plan my day', subtitle: 'Build a structured schedule with priorities', prompt: 'Help me plan my day with focused work blocks and breaks', icon: 'calendar-check' },
+        { title: 'Draft an email', subtitle: 'Polite follow-up, intro, or thank-you note', prompt: 'Draft a polite follow-up email after a meeting', icon: 'mail' },
+        { title: 'Manage tasks & notes', subtitle: 'Add to-dos or save notes right from chat', prompt: 'Add task Review weekly goals and priorities', icon: 'list-todo' },
+        { title: 'Math & unit converter', subtitle: 'Calculate tips, percentages, or units', prompt: 'Convert 12 km to miles and calculate 15% of 1800', icon: 'calculator' },
+      ];
+
+      const SLASH_COMMANDS = [
+        { cmd: '/help', desc: 'Show all commands & capabilities', autoSend: true },
+        { cmd: '/task ', desc: 'Add a new task to your Workspace', autoSend: false },
+        { cmd: '/note ', desc: 'Save a quick note to your Workspace', autoSend: false },
+        { cmd: '/timer 25', desc: 'Start a 25-minute focus timer', autoSend: true },
+        { cmd: '/plan', desc: 'Generate a structured daily plan', autoSend: true },
+        { cmd: '/email', desc: 'Draft a polite follow-up email', autoSend: true },
+        { cmd: '/analyze ', desc: 'Analyze text readability & keywords', autoSend: false },
+        { cmd: '/password', desc: 'Generate a strong 16-character password', autoSend: true },
+        { cmd: '/clear', desc: 'Clear messages in this conversation', autoSend: true },
+      ];
+
+      let state = {
+        theme: 'light',
+        userName: '',
+        apiKey: '',
+        activeMode: 'general',
+        activeChatId: null,
+        chats: [],
+        tasks: [
+          { id: 't1', text: 'Try asking Nova to convert units or do math', done: false },
+          { id: 't2', text: 'Teach Nova a custom reply in the sidebar', done: false },
+        ],
+        notes: [
+          { id: 'n1', text: 'Type "save note ..." in chat to capture ideas quickly.', createdAt: Date.now() },
+        ],
+        customRules: [],
+        activeToolTab: 'tasks',
+      };
+
+      // Timer runtime state
+      let timerSecondsLeft = 25 * 60;
+      let timerTotalSeconds = 25 * 60;
+      let timerRunning = false;
+      let timerInterval = null;
+      let isGenerating = false;
+      let recognition = null;
+      let isListening = false;
+
+      // Safe localStorage helpers
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            state = { ...state, ...parsed };
+          }
+        } catch (e) {
+          // Ignore storage restrictions
+        }
+        if (!Array.isArray(state.chats) || state.chats.length === 0) {
+          const id = createChatObject('New Conversation', state.activeMode);
+          state.activeChatId = id;
+        } else if (!state.chats.find(c => c.id === state.activeChatId)) {
+          state.activeChatId = state.chats[0].id;
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {
+          // Ignore storage restrictions
+        }
+      }
+
+      function uid(prefix) {
+        return prefix + '_' + Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-3);
+      }
+
+      function createChatObject(title, mode) {
+        const id = uid('chat');
+        state.chats.unshift({
+          id,
+          title: title || 'New Conversation',
+          mode: mode || state.activeMode,
+          updatedAt: Date.now(),
+          messages: [],
+        });
+        return id;
+      }
+
+      function getActiveChat() {
+        return state.chats.find(c => c.id === state.activeChatId) || state.chats[0];
+      }
+
+      // Toast notification
+      function showToast(message, type) {
+        const container = document.getElementById('toastContainer');
+        const toast = document.createElement('div');
+        const color = type === 'error'
+          ? 'bg-rose-600 text-white'
+          : 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900';
+        toast.className = `pointer-events-auto px-3.5 py-2 rounded-xl text-xs font-medium shadow-lg transition-all duration-200 ${color}`;
+        toast.textContent = message;
+        container.appendChild(toast);
+        setTimeout(() => {
+          toast.style.opacity = '0';
+          toast.style.transform = 'translateY(6px)';
+          setTimeout(() => toast.remove(), 220);
+        }, 2400);
+      }
+
+      // Copy to clipboard with fallback
+      function copyText(text) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(
+            () => showToast('Copied to clipboard'),
+            () => fallbackCopy(text)
+          );
+        } else {
+          fallbackCopy(text);
+        }
+      }
+
+      function fallbackCopy(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast('Copied to clipboard');
+        } catch (e) {
+          showToast('Could not copy text', 'error');
+        }
+        ta.remove();
+      }
+
+      // HTML Escape & Lightweight Markdown Renderer
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function renderMarkdown(text) {
+        const codeBlocks = [];
+        let processed = String(text).replace(/```(\w*)\n?([\s\S]*?)```/g, (_, lang, code) => {
+          const idx = codeBlocks.length;
+          codeBlocks.push({ lang: lang || 'code', code: code.trimEnd() });
+          return `%%CODEBLOCK_${idx}%%`;
+        });
+
+        processed = escapeHtml(processed);
+
+        // Inline code
+        processed = processed.replace(/`([^`\n]+)`/g, '<code class="bg-slate-200/80 dark:bg-slate-800 text-indigo-700 dark:text-indigo-300 font-mono">$1</code>');
+        // Bold & italic
+        processed = processed.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+        processed = processed.replace(/\*([^*]+)\*/g, '<em>$1</em>');
+
+        const lines = processed.split('\n');
+        let html = '';
+        let inUl = false;
+        let inOl = false;
+
+        function closeLists() {
+          if (inUl) { html += '</ul>'; inUl = false; }
+          if (inOl) { html += '</ol>'; inOl = false; }
+        }
+
+        for (let i = 0; i < lines.length; i++) {
+          const line = lines[i];
+          const trimmed = line.trim();
+
+          if (/^%%CODEBLOCK_(\d+)%%$/.test(trimmed)) {
+            closeLists();
+            const idx = Number(trimmed.match(/^%%CODEBLOCK_(\d+)%%$/)[1]);
+            const blk = codeBlocks[idx];
+            html += `<div class="relative group my-2">
+              <div class="flex items-center justify-between px-3 py-1.5 rounded-t-xl bg-slate-800 text-slate-300 text-[11px] font-mono">
+                <span>${escapeHtml(blk.lang)}</span>
+                <button type="button" class="copy-code-btn hover:text-white flex items-center gap-1" data-code="${escapeHtml(blk.code)}">Copy</button>
+              </div>
+              <pre class="bg-slate-900 text-slate-100 !mt-0 !rounded-t-none"><code>${escapeHtml(blk.code)}</code></pre>
+            </div>`;
+            continue;
+          }
+
+          if (trimmed.startsWith('### ')) {
+            closeLists();
+            html += `<h3>${trimmed.slice(4)}</h3>`;
+          } else if (/^[-*]\s+/.test(trimmed)) {
+            if (inOl) { html += '</ol>'; inOl = false; }
+            if (!inUl) { html += '<ul>'; inUl = true; }
+            html += `<li>${trimmed.replace(/^[-*]\s+/, '')}</li>`;
+          } else if (/^\d+\.\s+/.test(trimmed)) {
+            if (inUl) { html += '</ul>'; inUl = false; }
+            if (!inOl) { html += '<ol>'; inOl = true; }
+            html += `<li>${trimmed.replace(/^\d+\.\s+/, '')}</li>`;
+          } else if (trimmed === '') {
+            closeLists();
+          } else {
+            closeLists();
+            html += `<p>${trimmed}</p>`;
+          }
+        }
+        closeLists();
+        return html;
+      }
+
+      // Theme handling
+      function applyTheme() {
+        const root = document.documentElement;
+        if (state.theme === 'dark') {
+          root.classList.add('dark');
+        } else {
+          root.classList.remove('dark');
+        }
+      }
+
+      // Timer logic
+      function formatTimer(secs) {
+        const m = Math.floor(secs / 60);
+        const s = secs % 60;
+        return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+      }
+
+      function updateTimerUI() {
+        const text = formatTimer(timerSecondsLeft);
+        document.getElementById('timerDisplay').textContent = text;
+        document.getElementById('headerTimerText').textContent = text;
+        const pill = document.getElementById('headerTimerPill');
+        if (timerRunning || timerSecondsLeft < timerTotalSeconds) {
+          pill.classList.remove('hidden');
+          pill.classList.add('inline-flex');
+        } else {
+          pill.classList.add('hidden');
+          pill.classList.remove('inline-flex');
+        }
+        document.getElementById('timerStartPauseBtn').textContent = timerRunning ? 'Pause' : 'Start';
+      }
+
+      function startTimer(minutes) {
+        if (typeof minutes === 'number' && minutes > 0) {
+          timerTotalSeconds = Math.round(minutes * 60);
+          timerSecondsLeft = timerTotalSeconds;
+        }
+        if (timerInterval) clearInterval(timerInterval);
+        timerRunning = true;
+        updateTimerUI();
+        timerInterval = setInterval(() => {
+          if (timerSecondsLeft > 0) {
+            timerSecondsLeft -= 1;
+            updateTimerUI();
+          } else {
+            clearInterval(timerInterval);
+            timerInterval = null;
+            timerRunning = false;
+            updateTimerUI();
+            showToast('Focus timer finished!');
+            playChime();
+          }
+        }, 1000);
+      }
+
+      function pauseTimer() {
+        if (timerInterval) clearInterval(timerInterval);
+        timerInterval = null;
+        timerRunning = false;
+        updateTimerUI();
+      }
+
+      function resetTimer(minutes) {
+        pauseTimer();
+        if (typeof minutes === 'number' && minutes > 0) {
+          timerTotalSeconds = Math.round(minutes * 60);
+        }
+        timerSecondsLeft = timerTotalSeconds;
+        updateTimerUI();
+      }
+
+      function playChime() {
+        try {
+          const ctx = new (window.AudioContext || window.webkitAudioContext)();
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(587.33, ctx.currentTime);
+          osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.18);
+          gain.gain.setValueAtTime(0.12, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.55);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start();
+          osc.stop(ctx.currentTime + 0.55);
+        } catch (e) {
+          // Audio blocked or unsupported
+        }
+      }
+
+      // Safe Arithmetic Evaluator (supports +, -, *, /, ^, parentheses, decimals)
+      function safeEvalMath(expr) {
+        const cleaned = expr.replace(/×/g, '*').replace(/÷/g, '/').replace(/\^/g, '**').trim();
+        if (!/^[0-9+\-*/().%\s*]+$/.test(cleaned)) return null;
+        if (!/\d/.test(cleaned)) return null;
+        try {
+          const fn = new Function('"use strict"; return (' + cleaned + ');');
+          const res = fn();
+          if (typeof res === 'number' && Number.isFinite(res)) {
+            return Math.round(res * 1e8) / 1e8;
+          }
+        } catch (e) {
+          return null;
+        }
+        return null;
+      }
+
+      // Unit Conversion Helper
+      function tryUnitConversion(text) {
+        const re = /(-?\d+(?:\.\d+)?)\s*(km|kilometers?|mi|miles?|m|meters?|cm|in|inches?|ft|feet|kg|kilograms?|lb|lbs|pounds?|g|grams?|oz|ounces?|c|celsius|f|fahrenheit|k|kelvin|gb|mb|tb)\s+(?:to|in|into)\s+(km|kilometers?|mi|miles?|m|meters?|cm|in|inches?|ft|feet|kg|kilograms?|lb|lbs|pounds?|g|grams?|oz|ounces?|c|celsius|f|fahrenheit|k|kelvin|gb|mb|tb)\b/i;
+        const m = text.match(re);
+        if (!m) return null;
+        const val = parseFloat(m[1]);
+        const norm = u => {
+          const s = u.toLowerCase();
+          if (s.startsWith('km') || s.startsWith('kilometer')) return 'km';
+          if (s === 'mi' || s.startsWith('mile')) return 'mi';
+          if (s === 'm' || s.startsWith('meter')) return 'm';
+          if (s === 'cm') return 'cm';
+          if (s === 'in' || s.startsWith('inch')) return 'in';
+          if (s === 'ft' || s === 'feet') return 'ft';
+          if (s === 'kg' || s.startsWith('kilogram')) return 'kg';
+          if (s === 'lb' || s === 'lbs' || s.startsWith('pound')) return 'lb';
+          if (s === 'g' || s.startsWith('gram')) return 'g';
+          if (s === 'oz' || s.startsWith('ounce')) return 'oz';
+          if (s === 'c' || s === 'celsius') return 'C';
+          if (s === 'f' || s === 'fahrenheit') return 'F';
+          if (s === 'k' || s === 'kelvin') return 'K';
+          if (s === 'mb' || s === 'gb' || s === 'tb') return s.toUpperCase();
+          return s;
+        };
+        const from = norm(m[2]);
+        const to = norm(m[3]);
+
+        // Temperature
+        if (['C', 'F', 'K'].includes(from) && ['C', 'F', 'K'].includes(to)) {
+          let c = from === 'C' ? val : from === 'F' ? (val - 32) * 5 / 9 : val - 273.15;
+          let out = to === 'C' ? c : to === 'F' ? c * 9 / 5 + 32 : c + 273.15;
+          return `${val}°${from} = **${(Math.round(out * 100) / 100)}°${to}**`;
+        }
+
+        const groups = [
+          { m: 1, km: 1000, cm: 0.01, in: 0.0254, ft: 0.3048, mi: 1609.344 },
+          { g: 1, kg: 1000, lb: 453.59237, oz: 28.3495231 },
+          { MB: 1, GB: 1024, TB: 1048576 },
+        ];
+        for (const g of groups) {
+          if (from in g && to in g) {
+            const out = (val * g[from]) / g[to];
+            const rounded = Math.round(out * 10000) / 10000;
+            return `${val} ${from} = **${rounded} ${to}**`;
+          }
+        }
+        return null;
+      }
+
+      // Generate strong password
+      function generatePassword(len = 16) {
+        const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%&*?';
+        let out = '';
+        for (let i = 0; i < len; i++) {
+          out += chars[Math.floor(Math.random() * chars.length)];
+        }
+        return out;
+      }
+
+      // Smart Local Assistant Engine
+      function generateLocalReply(input) {
+        const raw = input.trim();
+        const lower = raw.toLowerCase();
+        const namePrefix = state.userName ? `${state.userName}, ` : '';
+
+        // 1. Check user-taught custom rules first
+        for (const rule of state.customRules) {
+          if (rule.trigger && lower.includes(rule.trigger.toLowerCase())) {
+            return rule.reply;
+          }
+        }
+
+        // 1b. Slash command aliases
+        if (lower === '/clear') {
+          const chat = getActiveChat();
+          if (chat) {
+            chat.messages = [];
+            saveState();
+          }
+          return 'Conversation cleared! What would you like to work on next?';
+        }
+        if (lower.startsWith('/task ')) {
+          const taskText = raw.slice(6).trim();
+          if (taskText) {
+            state.tasks.unshift({ id: uid('t'), text: taskText, done: false });
+            saveState();
+            renderTasks();
+            return `Added **"${taskText}"** to your Tasks list! You now have **${state.tasks.filter(t => !t.done).length}** open task(s).`;
+          }
+        }
+        if (lower.startsWith('/note ')) {
+          const noteText = raw.slice(6).trim();
+          if (noteText) {
+            state.notes.unshift({ id: uid('n'), text: noteText, createdAt: Date.now() });
+            saveState();
+            renderNotes();
+            return `Saved your note to the Workspace panel:
+
+> ${noteText}`;
+          }
+        }
+        if (lower.startsWith('/timer')) {
+          const num = parseFloat(lower.replace('/timer', '').trim()) || 25;
+          const mins = Math.min(180, Math.max(1, num));
+          startTimer(mins);
+          switchToolTab('timer');
+          return `Started a **${mins}-minute focus timer**! Watch the live countdown in the top bar or Timer tab.`;
+        }
+        if (lower === '/plan') return generateLocalReply('plan my day');
+        if (lower === '/email') return generateLocalReply('draft a polite follow-up email');
+        if (lower === '/password') return generateLocalReply('generate a strong password');
+        if (lower.startsWith('/analyze ')) return generateLocalReply('analyze: ' + raw.slice(9));
+
+        // 1c. Text utilities (case & Base64)
+        const upperM = raw.match(/^uppercase\s*:\s*([\s\S]+)$/i);
+        if (upperM) return `\`\`\`text
+${upperM[1].trim().toUpperCase()}
+\`\`\``;
+        const lowerM = raw.match(/^lowercase\s*:\s*([\s\S]+)$/i);
+        if (lowerM) return `\`\`\`text
+${lowerM[1].trim().toLowerCase()}
+\`\`\``;
+        const titleM = raw.match(/^title\s*case\s*:\s*([\s\S]+)$/i);
+        if (titleM) {
+          const tc = titleM[1].trim().replace(/\w\S*/g, w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase());
+          return `\`\`\`text
+${tc}
+\`\`\``;
+        }
+        const b64Enc = raw.match(/^base64\s+encode\s*:\s*([\s\S]+)$/i);
+        if (b64Enc) {
+          try { return `\`\`\`text
+${btoa(unescape(encodeURIComponent(b64Enc[1].trim())))}
+\`\`\``; }
+          catch (e) { return 'Could not Base64-encode that text.'; }
+        }
+        const b64Dec = raw.match(/^base64\s+decode\s*:\s*([\s\S]+)$/i);
+        if (b64Dec) {
+          try { return `\`\`\`text
+${decodeURIComponent(escape(atob(b64Dec[1].trim())))}
+\`\`\``; }
+          catch (e) { return 'That does not look like valid Base64 text.'; }
+        }
+
+        // 1d. Date math
+        const daysInM = lower.match(/^date\s+in\s+(\d+)\s+days?$/i);
+        if (daysInM) {
+          const d = new Date();
+          d.setDate(d.getDate() + parseInt(daysInM[1], 10));
+          return `In **${daysInM[1]} day(s)**, it will be **${d.toLocaleDateString([], { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}**.`;
+        }
+        const untilM = raw.match(/^days\s+until\s+(.+)$/i);
+        if (untilM) {
+          const target = new Date(untilM[1].trim());
+          if (!isNaN(target.getTime())) {
+            const now = new Date();
+            const diffDays = Math.ceil((target.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+            return `There are **${diffDays} day(s)** until **${target.toLocaleDateString([], { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}**.`;
+          }
+        }
+
+        // 2. Help / Commands
+        if (lower === '/help' || lower === 'help' || lower.includes('what can you do')) {
+          return `Here is what I can help you with right now:
+
+- **Tasks & Notes:** Say \`add task Buy groceries\`, \`show tasks\`, \`complete task 1\`, or \`save note Meeting at 4pm\`.
+- **Focus Timer:** Say \`start 25 min timer\`, \`pause timer\`, or \`reset timer\`.
+- **Math & Conversions:** Try \`18% of 2450\`, \`(45 * 12) + 30\`, or \`12 km to miles\`.
+- **Writing & Analysis:** Ask me to \`draft a follow-up email\`, \`plan my day\`, or \`analyze: <paste your text>\`.
+- **Coding & Utilities:** Paste JSON to format/validate it, ask for a \`strong password\`, \`flip a coin\`, \`pick between A, B, C\`, or ask for Git/Python/JS snippets.
+- **Custom Memory:** Click **Teach Bot** in the sidebar to add your own custom Q&A rules!`;
+        }
+
+        // 3. Task Commands
+        const addTaskMatch = raw.match(/^(?:add|create|new)\s+(?:a\s+)?(?:task|todo|to-do)\s*:?\s*(.+)$/i);
+        if (addTaskMatch) {
+          const taskText = addTaskMatch[1].trim();
+          state.tasks.unshift({ id: uid('t'), text: taskText, done: false });
+          saveState();
+          renderTasks();
+          return `Added **"${taskText}"** to your Tasks list! You now have **${state.tasks.filter(t => !t.done).length}** open task(s) in the Workspace panel.`;
+        }
+
+        if (/^(?:show|list|view|my)\s+(?:my\s+)?(?:tasks|todos|to-dos)\b/i.test(lower)) {
+          if (state.tasks.length === 0) return 'Your task list is currently empty. Say `add task <something>` to create one!';
+          const lines = state.tasks.map((t, idx) => `${idx + 1}. ${t.done ? '✅ ~~' + t.text + '~~' : '⬜ ' + t.text}`);
+          return `### Your Tasks\n${lines.join('\n')}\n\nSay \`complete task 1\` to check one off.`;
+        }
+
+        const completeTaskMatch = lower.match(/^(?:complete|finish|done|check)\s+task\s+#?(\d+)/i);
+        if (completeTaskMatch) {
+          const idx = parseInt(completeTaskMatch[1], 10) - 1;
+          if (state.tasks[idx]) {
+            state.tasks[idx].done = true;
+            saveState();
+            renderTasks();
+            return `Marked task #${idx + 1} (**${state.tasks[idx].text}**) as completed!`;
+          }
+          return `I couldn't find task #${idx + 1}. Type \`show tasks\` to see your numbered list.`;
+        }
+
+        // 4. Note Commands
+        const addNoteMatch = raw.match(/^(?:save|add|take|new)\s+(?:a\s+)?note\s*:?\s*(.+)$/i);
+        if (addNoteMatch) {
+          const noteText = addNoteMatch[1].trim();
+          state.notes.unshift({ id: uid('n'), text: noteText, createdAt: Date.now() });
+          saveState();
+          renderNotes();
+          return `Saved your note to the Workspace panel:\n\n> ${noteText}`;
+        }
+
+        if (/^(?:show|list|view|my)\s+(?:my\s+)?notes\b/i.test(lower)) {
+          if (state.notes.length === 0) return 'You have no saved notes yet. Say `save note <your idea>` to save one.';
+          const lines = state.notes.map((n, idx) => `${idx + 1}. ${n.text}`);
+          return `### Your Saved Notes\n${lines.join('\n')}`;
+        }
+
+        // 5. Timer Commands
+        const timerStartMatch = lower.match(/(?:start|set)\s+(?:a\s+)?(\d+(?:\.\d+)?)\s*(?:min|mins|minute|minutes|m)\s*(?:focus\s*)?timer/i) ||
+                                lower.match(/timer\s+(?:for\s+)?(\d+(?:\.\d+)?)\s*(?:min|mins|minute|minutes|m)/i);
+        if (timerStartMatch) {
+          const mins = Math.min(180, Math.max(1, parseFloat(timerStartMatch[1])));
+          startTimer(mins);
+          switchToolTab('timer');
+          return `Started a **${mins}-minute focus timer**! You can see the live countdown in the top bar and the Timer tab.`;
+        }
+        if (lower.includes('pause timer') || lower.includes('stop timer')) {
+          pauseTimer();
+          return `Timer paused at **${formatTimer(timerSecondsLeft)}**.`;
+        }
+        if (lower.includes('reset timer')) {
+          resetTimer();
+          return `Timer reset to **${formatTimer(timerSecondsLeft)}**.`;
+        }
+
+        // 6. Combined Unit Conversion + Percentage / Math
+        const results = [];
+        const unitRes = tryUnitConversion(raw);
+        if (unitRes) results.push(unitRes);
+
+        const pctMatch = raw.match(/(\d+(?:\.\d+)?)\s*%\s*(?:of|tip on)\s*(\d+(?:\.\d+)?)/i);
+        if (pctMatch) {
+          const p = parseFloat(pctMatch[1]);
+          const base = parseFloat(pctMatch[2]);
+          const val = Math.round(((p / 100) * base) * 100) / 100;
+          if (/tip/i.test(pctMatch[0])) {
+            const total = Math.round((base + val) * 100) / 100;
+            results.push(`${p}% tip on ${base} = **${val}** (Total: **${total}**)`);
+          } else {
+            results.push(`${p}% of ${base} = **${val}**`);
+          }
+        }
+
+        if (results.length > 0) {
+          return `### Quick Calculation\n- ${results.join('\n- ')}`;
+        }
+
+        // Pure math expression
+        const mathStripped = raw.replace(/^(?:calculate|calc|compute|what is|what's|=)\s*/i, '').replace(/\?$/, '').trim();
+        const mathVal = safeEvalMath(mathStripped);
+        if (mathVal !== null && /[+\-*/^%]/.test(mathStripped)) {
+          return `\`${mathStripped}\` = **${mathVal}**`;
+        }
+
+        // 7. JSON Formatter / Validator
+        if ((raw.startsWith('{') && raw.endsWith('}')) || (raw.startsWith('[') && raw.endsWith(']'))) {
+          try {
+            const parsed = JSON.parse(raw);
+            const pretty = JSON.stringify(parsed, null, 2);
+            return `Valid JSON! Here is the formatted version:\n\`\`\`json\n${pretty}\n\`\`\``;
+          } catch (err) {
+            return `That looks like JSON, but there's a syntax error:\n\n\`${err.message}\``;
+          }
+        }
+
+        // 8. Text Analysis
+        const analyzeMatch = raw.match(/^(?:analyze|summarise|summarize|word count|stats)\s*:?\s*([\s\S]+)$/i);
+        if (analyzeMatch && analyzeMatch[1].trim().split(/\s+/).length >= 5) {
+          const txt = analyzeMatch[1].trim();
+          const words = txt.split(/\s+/).filter(Boolean);
+          const sentences = txt.split(/[.!?]+/).map(s => s.trim()).filter(Boolean);
+          const chars = txt.length;
+          const readSecs = Math.max(5, Math.round((words.length / 200) * 60));
+          const stopWords = new Set(['the','and','for','that','this','with','you','are','from','have','was','were','your','about','into','just','will','can','not','but','all','our','they','their']);
+          const freq = {};
+          words.forEach(w => {
+            const clean = w.toLowerCase().replace(/[^a-z0-9]/g, '');
+            if (clean.length > 3 && !stopWords.has(clean)) freq[clean] = (freq[clean] || 0) + 1;
+          });
+          const topWords = Object.entries(freq).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([w]) => `\`${w}\``);
+          return `### Text Analysis
+- **Words:** ${words.length} | **Characters:** ${chars} | **Sentences:** ${sentences.length}
+- **Estimated reading time:** ~${readSecs < 60 ? readSecs + ' sec' : Math.ceil(readSecs / 60) + ' min'}
+- **Top keywords:** ${topWords.length ? topWords.join(', ') : 'None detected'}
+- **Opening takeaway:** ${sentences[0] ? sentences[0] + '.' : txt.slice(0, 120)}`;
+        }
+
+        // 9. Date & Time
+        if (/\b(?:what time|current time|what date|today's date|what day is it)\b/i.test(lower)) {
+          const now = new Date();
+          return `It is currently **${now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}** on **${now.toLocaleDateString([], { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}**.`;
+        }
+
+        // 10. Password Generator
+        if (lower.includes('password')) {
+          const lenMatch = lower.match(/(\d+)/);
+          const len = lenMatch ? Math.min(48, Math.max(8, parseInt(lenMatch[1], 10))) : 16;
+          return `Here is a strong ${len}-character password:\n\`\`\`text\n${generatePassword(len)}\n\`\`\`\nClick **Copy** above to grab it.`;
+        }
+
+        // 11. Decision Helpers (Coin / Dice / Pick)
+        if (lower.includes('flip a coin') || lower.includes('heads or tails')) {
+          return `Coin flip result: **${Math.random() < 0.5 ? 'Heads' : 'Tails'}**!`;
+        }
+        if (lower.includes('roll a dice') || lower.includes('roll a die')) {
+          return `You rolled a **${Math.floor(Math.random() * 6) + 1}**!`;
+        }
+        const pickMatch = raw.match(/(?:pick|choose)\s+(?:between|from)?\s*:?\s*(.+)/i);
+        if (pickMatch && (pickMatch[1].includes(',') || /\bor\b/i.test(pickMatch[1]))) {
+          const opts = pickMatch[1].split(/,|\bor\b/i).map(s => s.trim()).filter(Boolean);
+          if (opts.length >= 2) {
+            const chosen = opts[Math.floor(Math.random() * opts.length)];
+            return `Out of **${opts.join(', ')}**, I pick: **${chosen}**!`;
+          }
+        }
+
+        // 12. Email Drafting
+        if (lower.includes('email') || lower.includes('follow-up') || lower.includes('follow up')) {
+          return `Here is a ready-to-send draft you can customize:
+
+\`\`\`text
+Subject: Quick follow-up on our conversation
+
+Hi [Name],
+
+Thanks again for taking the time to connect earlier. I wanted to follow up on our next steps and make sure we're aligned on priorities for this week:
+
+1. [Key action item or decision]
+2. [Next milestone and target date]
+
+Please let me know if anything looks off or if you'd like to adjust the timeline.
+
+Best regards,
+${state.userName || '[Your Name]'}
+\`\`\`
+
+Tell me the topic or recipient if you want it tailored to a specific situation.`;
+        }
+
+        // 13. Daily Planning
+        if (lower.includes('plan my day') || lower.includes('daily plan') || lower.includes('schedule')) {
+          const openTasks = state.tasks.filter(t => !t.done);
+          const taskHint = openTasks.length
+            ? `\n\n**From your Tasks panel:** Start with *"${openTasks[0].text}"* during Block 1.`
+            : '';
+          return `### Focused Daily Plan
+1. **Morning Deep Work (90 min):** Tackle your single highest-impact task before checking messages.
+2. **Quick Break (15 min):** Step away from the screen, stretch, and hydrate.
+3. **Collaboration & Admin (60 min):** Clear emails, quick replies, and routine updates.
+4. **Afternoon Sprint (2 × 25 min):** Use a Pomodoro focus timer for medium-priority tasks.
+5. **Wrap-Up (15 min):** Check off completed tasks and pick tomorrow's #1 priority.${taskHint}
+
+Want me to start a **25-minute focus timer** now? Just say \`start 25 min timer\`.`;
+        }
+
+        // 14. Coding snippets
+        if (lower.includes('git') && (lower.includes('undo') || lower.includes('command') || lower.includes('commit'))) {
+          return `### Handy Git Commands
+\`\`\`bash
+# Undo last commit but keep your changes staged
+git reset --soft HEAD~1
+
+# Discard unstaged changes in a specific file
+git checkout -- path/to/file
+
+# Stash work in progress
+git stash push -m "wip"
+\`\`\``;
+        }
+        if (lower.includes('python') || lower.includes('javascript') || lower.includes('html') || lower.includes('code')) {
+          return `Here is a clean starter pattern you can adapt:
+
+\`\`\`javascript
+// Example: Fetch & handle errors cleanly
+async function loadData(url) {
+  try {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error('Request failed: ' + res.status);
+    return await res.json();
+  } catch (err) {
+    console.error(err);
+    return null;
+  }
+}
+\`\`\`
+
+Paste any JSON to format/validate it, or tell me the exact language and problem you're working on!`;
+        }
+
+        // 15. Greetings & Small Talk
+        if (/^(?:hi|hello|hey|good morning|good afternoon|good evening|yo|hola)\b/i.test(lower)) {
+          const modeObj = MODES.find(m => m.id === state.activeMode) || MODES[0];
+          return `Hey ${namePrefix}good to see you! I'm running in **${modeObj.name} Mode** right now.
+
+What would you like to tackle? You can ask me to **plan your day**, **draft an email**, **track tasks & notes**, **run a focus timer**, or **crunch quick math & conversions**.`;
+        }
+
+        if (lower.includes('thank')) {
+          return `You're welcome${state.userName ? ', ' + state.userName : ''}! Let me know whenever you need a hand with the next thing.`;
+        }
+
+        if (lower.includes('joke')) {
+          const jokes = [
+            'Why do programmers prefer dark mode? Because light attracts bugs.',
+            'I told my computer I needed a break, and now it won’t stop sending me Kit-Kat ads.',
+            'Why did the developer go broke? Because they used up all their cache.',
+          ];
+          return jokes[Math.floor(Math.random() * jokes.length)];
+        }
+
+        // 16. Mode-aware thoughtful fallback
+        if (state.activeMode === 'productivity') {
+          return `Let's turn **"${raw.slice(0, 80)}${raw.length > 80 ? '...' : ''}"** into concrete action:
+
+1. **Clarify the next 10-minute step:** What is the smallest piece you can finish right now?
+2. **Capture it:** Say \`add task ${raw.slice(0, 45)}\` to pin it to your workspace.
+3. **Timebox it:** Say \`start 25 min timer\` to get into flow without distractions.`;
+        }
+
+        if (state.activeMode === 'writing') {
+          return `To help you write or polish **"${raw.slice(0, 70)}${raw.length > 70 ? '...' : ''}"**:
+
+- Paste your draft with \`analyze: <your text>\` to get readability stats and top keywords.
+- Ask me to **draft an email** or **follow-up** if you need a quick template.
+- For open-ended AI writing, you can also add an optional Gemini API key in **Settings**.`;
+        }
+
+        if (state.activeMode === 'coding') {
+          return `Got it! In **Code Mode**, I can immediately:
+
+- **Format & validate JSON** (just paste a JSON object or array)
+- **Calculate expressions** or convert data sizes (e.g., \`4 GB to MB\`)
+- **Generate strong passwords** or share Git/JS templates
+- Or connect an optional Gemini API key in **Settings** for full AI code generation.`;
+        }
+
+        return `I heard you: **"${raw.slice(0, 100)}${raw.length > 100 ? '...' : ''}"**
+
+Right now I'm running on my built-in **Smart Local Engine**. Here are a few quick ways I can help right away:
+- Say \`add task ...\` or \`save note ...\` to organize your work in the Tools panel.
+- Try math (\`18% of 1450\`), unit conversions (\`10 km to miles\`), or \`start 25 min timer\`.
+- Click **Teach Bot** in the sidebar to teach me custom answers, or add an optional **Gemini API key** in **Settings** for full cloud AI replies.`;
+      }
+
+      // Optional Gemini Cloud API Call (falls back cleanly to local engine)
+      async function generateReply(userText, chatHistory) {
+        if (state.apiKey && state.apiKey.trim().length > 10) {
+          try {
+            const modeObj = MODES.find(m => m.id === state.activeMode) || MODES[0];
+            const systemInstruction = `You are Nova, a concise, helpful personal assistant operating in ${modeObj.name} mode (${modeObj.desc}).${state.userName ? ' The user is named ' + state.userName + '.' : ''}`;
+            const contents = chatHistory.slice(-10).map(m => ({
+              role: m.role === 'user' ? 'user' : 'model',
+              parts: [{ text: m.text }],
+            }));
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(state.apiKey.trim())}`;
+            const res = await fetch(url, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                system_instruction: { parts: [{ text: systemInstruction }] },
+                contents,
+              }),
+            });
+            if (!res.ok) throw new Error('API HTTP ' + res.status);
+            const data = await res.json();
+            const replyText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+            if (replyText) return replyText;
+          } catch (err) {
+            showToast('Cloud API unavailable — used Local Engine', 'error');
+          }
+        }
+        // Slight natural delay for local engine
+        await new Promise(r => setTimeout(r, 320));
+        return generateLocalReply(userText);
+      }
+
+      // Rendering functions
+      function renderModes() {
+        const container = document.getElementById('modeButtons');
+        container.innerHTML = '';
+        MODES.forEach(m => {
+          const active = state.activeMode === m.id;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `flex items-center gap-1.5 px-2.5 py-2 rounded-lg text-xs font-medium border transition ${
+            active
+              ? 'bg-indigo-50 dark:bg-indigo-950/60 border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300'
+              : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800'
+          }`;
+          btn.innerHTML = `<i data-lucide="${m.icon}" class="w-3.5 h-3.5 shrink-0"></i><span class="truncate">${m.name}</span>`;
+          btn.addEventListener('click', () => {
+            state.activeMode = m.id;
+            const chat = getActiveChat();
+            if (chat) chat.mode = m.id;
+            saveState();
+            renderModes();
+            renderHeader();
+            showToast(`Switched to ${m.name} Mode`);
+          });
+          container.appendChild(btn);
+        });
+        lucide.createIcons();
+      }
+
+      function renderHeader() {
+        const chat = getActiveChat();
+        document.getElementById('activeChatTitle').textContent = chat ? chat.title : 'New Conversation';
+        const modeObj = MODES.find(m => m.id === state.activeMode) || MODES[0];
+        document.getElementById('activeModePill').textContent = modeObj.name + ' Mode';
+        const badge = document.getElementById('engineBadge');
+        if (state.apiKey && state.apiKey.trim().length > 10) {
+          badge.textContent = 'Gemini Cloud AI';
+          badge.className = 'text-[11px] text-indigo-600 dark:text-indigo-400 font-medium truncate';
+        } else {
+          badge.textContent = 'Smart Local Engine';
+          badge.className = 'text-[11px] text-emerald-600 dark:text-emerald-400 font-medium truncate';
+        }
+      }
+
+      function renderChatList() {
+        const query = document.getElementById('chatSearchInput').value.trim().toLowerCase();
+        const list = document.getElementById('chatList');
+        const filtered = state.chats.filter(c =>
+          c.title.toLowerCase().includes(query) ||
+          c.messages.some(m => m.text.toLowerCase().includes(query))
+        );
+        document.getElementById('chatCount').textContent = String(filtered.length);
+        list.innerHTML = '';
+
+        if (filtered.length === 0) {
+          list.innerHTML = '<p class="text-xs text-slate-400 text-center py-6">No matching chats</p>';
+          return;
+        }
+
+        filtered.forEach(chat => {
+          const isActive = chat.id === state.activeChatId;
+          const row = document.createElement('div');
+          row.className = `group flex items-center justify-between gap-1.5 px-2.5 py-2 rounded-xl cursor-pointer transition ${
+            isActive
+              ? 'bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white font-medium'
+              : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100/70 dark:hover:bg-slate-800/50'
+          }`;
+
+          const left = document.createElement('div');
+          left.className = 'flex items-center gap-2 min-w-0 flex-1';
+          left.innerHTML = `<i data-lucide="message-square" class="w-3.5 h-3.5 shrink-0 ${isActive ? 'text-indigo-500' : 'text-slate-400'}"></i>
+            <span class="text-xs truncate">${escapeHtml(chat.title)}</span>`;
+
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'opacity-0 group-hover:opacity-100 p-1 rounded-md text-slate-400 hover:text-rose-500 hover:bg-white dark:hover:bg-slate-700 transition';
+          delBtn.setAttribute('aria-label', 'Delete chat');
+          delBtn.innerHTML = '<i data-lucide="trash-2" class="w-3.5 h-3.5"></i>';
+          delBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            state.chats = state.chats.filter(c => c.id !== chat.id);
+            if (state.chats.length === 0) {
+              state.activeChatId = createChatObject('New Conversation', state.activeMode);
+            } else if (state.activeChatId === chat.id) {
+              state.activeChatId = state.chats[0].id;
+            }
+            saveState();
+            renderChatList();
+            renderHeader();
+            renderMessages();
+          });
+
+          row.appendChild(left);
+          row.appendChild(delBtn);
+          row.addEventListener('click', () => {
+            state.activeChatId = chat.id;
+            if (chat.mode) state.activeMode = chat.mode;
+            saveState();
+            renderModes();
+            renderChatList();
+            renderHeader();
+            renderMessages();
+            closeMobileDrawers();
+          });
+          list.appendChild(row);
+        });
+        lucide.createIcons();
+      }
+
+      function renderMessages() {
+        const chat = getActiveChat();
+        const inner = document.getElementById('messagesInner');
+        inner.innerHTML = '';
+
+        if (!chat || chat.messages.length === 0) {
+          const greeting = state.userName ? `Hi ${escapeHtml(state.userName)}, how can I help today?` : 'How can I help you today?';
+          const welcome = document.createElement('div');
+          welcome.className = 'py-6 sm:py-10 space-y-6';
+          welcome.innerHTML = `
+            <div class="text-center space-y-2.5 max-w-lg mx-auto">
+              <div class="w-12 h-12 mx-auto rounded-2xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white flex items-center justify-center shadow-md">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 3l2.4 5.6L20 11l-5.6 2.4L12 19l-2.4-5.6L4 11l5.6-2.4L12 3z"/>
+                </svg>
+              </div>
+              <h2 class="text-xl sm:text-2xl font-bold tracking-tight">${greeting}</h2>
+              <p class="text-sm text-slate-500 dark:text-slate-400">Chat naturally to manage tasks, save notes, run focus timers, draft emails, convert units, or format JSON.</p>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              ${WELCOME_CARDS.map(c => `
+                <button type="button" data-welcome-prompt="${escapeHtml(c.prompt)}" class="welcome-card text-left p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-indigo-400 dark:hover:border-indigo-500 hover:shadow-sm transition group">
+                  <div class="flex items-start gap-3">
+                    <div class="p-2 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 group-hover:bg-indigo-600 group-hover:text-white transition shrink-0">
+                      <i data-lucide="${c.icon}" class="w-4 h-4"></i>
+                    </div>
+                    <div>
+                      <p class="text-sm font-semibold">${escapeHtml(c.title)}</p>
+                      <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">${escapeHtml(c.subtitle)}</p>
+                    </div>
+                  </div>
+                </button>
+              `).join('')}
+            </div>
+          `;
+          inner.appendChild(welcome);
+          welcome.querySelectorAll('.welcome-card').forEach(btn => {
+            btn.addEventListener('click', () => sendMessage(btn.getAttribute('data-welcome-prompt')));
+          });
+          lucide.createIcons();
+          return;
+        }
+
+        chat.messages.forEach((msg, msgIdx) => {
+          const isUser = msg.role === 'user';
+          const wrap = document.createElement('div');
+          wrap.className = `flex gap-3 ${isUser ? 'justify-end' : 'justify-start'}`;
+
+          const timeStr = new Date(msg.ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+          if (isUser) {
+            wrap.innerHTML = `
+              <div class="max-w-[85%] sm:max-w-[75%] space-y-1 flex flex-col items-end">
+                <div class="px-4 py-2.5 rounded-2xl rounded-br-md bg-indigo-600 text-white text-sm leading-relaxed whitespace-pre-wrap shadow-xs">${escapeHtml(msg.text)}</div>
+                <span class="text-[10px] text-slate-400 px-1">${timeStr}</span>
+              </div>
+            `;
+          } else {
+            wrap.innerHTML = `
+              <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white flex items-center justify-center shrink-0 mt-0.5 shadow-xs">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 3l2.4 5.6L20 11l-5.6 2.4L12 19l-2.4-5.6L4 11l5.6-2.4L12 3z"/>
+                </svg>
+              </div>
+              <div class="max-w-[85%] sm:max-w-[82%] min-w-0 space-y-1.5">
+                <div class="px-4 py-3 rounded-2xl rounded-tl-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-sm leading-relaxed shadow-xs msg-prose">
+                  ${renderMarkdown(msg.text)}
+                </div>
+                <div class="flex items-center gap-2 px-1 text-[11px] text-slate-400">
+                  <span>${timeStr}</span>
+                  <button type="button" class="copy-msg-btn hover:text-slate-700 dark:hover:text-slate-200 flex items-center gap-1 transition" title="Copy reply">
+                    <i data-lucide="copy" class="w-3 h-3"></i><span>Copy</span>
+                  </button>
+                  <button type="button" class="speak-msg-btn hover:text-slate-700 dark:hover:text-slate-200 flex items-center gap-1 transition" title="Read aloud">
+                    <i data-lucide="volume-2" class="w-3 h-3"></i><span>Listen</span>
+                  </button>
+                  ${msgIdx === chat.messages.length - 1 ? `<button type="button" class="regen-msg-btn hover:text-slate-700 dark:hover:text-slate-200 flex items-center gap-1 transition" title="Regenerate reply">
+                    <i data-lucide="refresh-cw" class="w-3 h-3"></i><span>Regenerate</span>
+                  </button>` : ''}
+                </div>
+              </div>
+            `;
+            wrap.querySelector('.copy-msg-btn').addEventListener('click', () => copyText(msg.text));
+            wrap.querySelector('.speak-msg-btn').addEventListener('click', () => speakText(msg.text));
+            const regenBtn = wrap.querySelector('.regen-msg-btn');
+            if (regenBtn) {
+              regenBtn.addEventListener('click', () => regenerateLastReply());
+            }
+            wrap.querySelectorAll('.copy-code-btn').forEach(btn => {
+              btn.addEventListener('click', () => copyText(btn.getAttribute('data-code')));
+            });
+          }
+
+          inner.appendChild(wrap);
+        });
+
+        if (isGenerating) {
+          const typing = document.createElement('div');
+          typing.className = 'flex gap-3 justify-start items-center';
+          typing.innerHTML = `
+            <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white flex items-center justify-center shrink-0">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3l2.4 5.6L20 11l-5.6 2.4L12 19l-2.4-5.6L4 11l5.6-2.4L12 3z"/></svg>
+            </div>
+            <div class="px-4 py-3 rounded-2xl rounded-tl-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-indigo-500 typing-dot"></span>
+              <span class="w-2 h-2 rounded-full bg-indigo-500 typing-dot"></span>
+              <span class="w-2 h-2 rounded-full bg-indigo-500 typing-dot"></span>
+            </div>
+          `;
+          inner.appendChild(typing);
+        }
+
+        lucide.createIcons();
+        const container = document.getElementById('messagesContainer');
+        container.scrollTop = container.scrollHeight;
+      }
+
+      function speakText(text) {
+        if (!('speechSynthesis' in window)) {
+          showToast('Speech synthesis not supported in this browser', 'error');
+          return;
+        }
+        window.speechSynthesis.cancel();
+        const clean = text.replace(/[`*_#>]/g, '');
+        const utter = new SpeechSynthesisUtterance(clean);
+        window.speechSynthesis.speak(utter);
+        showToast('Reading response aloud');
+      }
+
+      async function sendMessage(text) {
+        const clean = (text || '').trim();
+        if (!clean || isGenerating) return;
+
+        const chat = getActiveChat();
+        if (chat.messages.length === 0) {
+          chat.title = clean.length > 36 ? clean.slice(0, 36) + '...' : clean;
+        }
+        chat.messages.push({ id: uid('m'), role: 'user', text: clean, ts: Date.now() });
+        chat.updatedAt = Date.now();
+
+        const inputEl = document.getElementById('chatInput');
+        inputEl.value = '';
+        inputEl.style.height = 'auto';
+
+        isGenerating = true;
+        saveState();
+        renderHeader();
+        renderChatList();
+        renderMessages();
+
+        const reply = await generateReply(clean, chat.messages);
+        chat.messages.push({ id: uid('m'), role: 'assistant', text: reply, ts: Date.now() });
+        chat.updatedAt = Date.now();
+        isGenerating = false;
+
+        saveState();
+        renderMessages();
+      }
+
+      async function regenerateLastReply() {
+        if (isGenerating) return;
+        const chat = getActiveChat();
+        if (!chat || chat.messages.length < 2) return;
+        if (chat.messages[chat.messages.length - 1].role === 'assistant') {
+          chat.messages.pop();
+        }
+        const lastUser = [...chat.messages].reverse().find(m => m.role === 'user');
+        if (!lastUser) return;
+        isGenerating = true;
+        renderMessages();
+        const reply = await generateReply(lastUser.text, chat.messages);
+        chat.messages.push({ id: uid('m'), role: 'assistant', text: reply, ts: Date.now() });
+        chat.updatedAt = Date.now();
+        isGenerating = false;
+        saveState();
+        renderMessages();
+      }
+
+      function renderSlashMenu(val) {
+        const menu = document.getElementById('slashMenu');
+        if (!val.startsWith('/') || val.includes('\n')) {
+          menu.classList.add('hidden');
+          return;
+        }
+        const q = val.toLowerCase();
+        const matches = SLASH_COMMANDS.filter(c => c.cmd.toLowerCase().startsWith(q) || c.desc.toLowerCase().includes(q.slice(1)));
+        if (matches.length === 0) {
+          menu.classList.add('hidden');
+          return;
+        }
+        menu.innerHTML = matches.map(c => `
+          <button type="button" data-cmd="${escapeHtml(c.cmd)}" data-autosend="${c.autoSend ? '1' : '0'}" class="slash-item w-full text-left px-3.5 py-2.5 flex items-center justify-between gap-3 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 transition border-b last:border-b-0 border-slate-100 dark:border-slate-800">
+            <span class="text-xs font-mono font-semibold text-indigo-600 dark:text-indigo-400">${escapeHtml(c.cmd.trim())}</span>
+            <span class="text-xs text-slate-500 dark:text-slate-400 truncate">${escapeHtml(c.desc)}</span>
+          </button>
+        `).join('');
+        menu.classList.remove('hidden');
+        menu.querySelectorAll('.slash-item').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const cmd = btn.getAttribute('data-cmd');
+            const auto = btn.getAttribute('data-autosend') === '1';
+            const inp = document.getElementById('chatInput');
+            menu.classList.add('hidden');
+            if (auto) {
+              sendMessage(cmd);
+            } else {
+              inp.value = cmd;
+              inp.focus();
+            }
+          });
+        });
+      }
+
+      // Tasks & Notes rendering
+      function renderTasks() {
+        const list = document.getElementById('tasksList');
+        list.innerHTML = '';
+        const openCount = state.tasks.filter(t => !t.done).length;
+        document.getElementById('tasksSummary').textContent = `${openCount} remaining`;
+
+        const badge = document.getElementById('taskBadge');
+        if (openCount > 0) {
+          badge.textContent = String(openCount);
+          badge.classList.remove('hidden');
+        } else {
+          badge.classList.add('hidden');
+        }
+
+        if (state.tasks.length === 0) {
+          list.innerHTML = '<p class="text-xs text-slate-400 text-center py-8">No tasks yet. Add one above or via chat!</p>';
+          return;
+        }
+
+        state.tasks.forEach(task => {
+          const item = document.createElement('div');
+          item.className = 'group flex items-start gap-2 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-800';
+
+          const cb = document.createElement('input');
+          cb.type = 'checkbox';
+          cb.checked = task.done;
+          cb.className = 'mt-0.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer';
+          cb.addEventListener('change', () => {
+            task.done = cb.checked;
+            saveState();
+            renderTasks();
+          });
+
+          const label = document.createElement('span');
+          label.className = `flex-1 text-xs leading-relaxed ${task.done ? 'line-through text-slate-400' : 'text-slate-700 dark:text-slate-200'}`;
+          label.textContent = task.text;
+
+          const del = document.createElement('button');
+          del.type = 'button';
+          del.className = 'opacity-0 group-hover:opacity-100 text-slate-400 hover:text-rose-500 transition';
+          del.setAttribute('aria-label', 'Delete task');
+          del.innerHTML = '<i data-lucide="x" class="w-3.5 h-3.5"></i>';
+          del.addEventListener('click', () => {
+            state.tasks = state.tasks.filter(t => t.id !== task.id);
+            saveState();
+            renderTasks();
+          });
+
+          item.appendChild(cb);
+          item.appendChild(label);
+          item.appendChild(del);
+          list.appendChild(item);
+        });
+        lucide.createIcons();
+      }
+
+      function renderNotes() {
+        const list = document.getElementById('notesList');
+        list.innerHTML = '';
+        if (state.notes.length === 0) {
+          list.innerHTML = '<p class="text-xs text-slate-400 text-center py-8">No notes saved yet.</p>';
+          return;
+        }
+        state.notes.forEach(note => {
+          const card = document.createElement('div');
+          card.className = 'group p-3 rounded-xl bg-amber-50/70 dark:bg-amber-950/20 border border-amber-200/70 dark:border-amber-900/50 space-y-1.5';
+          const textP = document.createElement('p');
+          textP.className = 'text-xs text-slate-700 dark:text-slate-200 leading-relaxed whitespace-pre-wrap';
+          textP.textContent = note.text;
+
+          const foot = document.createElement('div');
+          foot.className = 'flex items-center justify-between text-[10px] text-slate-400';
+          foot.innerHTML = `<span>${new Date(note.createdAt).toLocaleDateString()}</span>`;
+
+          const del = document.createElement('button');
+          del.type = 'button';
+          del.className = 'text-slate-400 hover:text-rose-500 transition';
+          del.textContent = 'Delete';
+          del.addEventListener('click', () => {
+            state.notes = state.notes.filter(n => n.id !== note.id);
+            saveState();
+            renderNotes();
+          });
+          foot.appendChild(del);
+
+          card.appendChild(textP);
+          card.appendChild(foot);
+          list.appendChild(card);
+        });
+      }
+
+      function renderCustomRules() {
+        const list = document.getElementById('customRulesList');
+        list.innerHTML = '';
+        if (state.customRules.length === 0) {
+          list.innerHTML = '<p class="text-xs text-slate-400 py-2">No custom rules yet. Add one above!</p>';
+          return;
+        }
+        state.customRules.forEach(rule => {
+          const div = document.createElement('div');
+          div.className = 'p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 flex items-start justify-between gap-2';
+          div.innerHTML = `
+            <div class="min-w-0">
+              <p class="text-xs font-semibold text-indigo-600 dark:text-indigo-400">If message includes: "${escapeHtml(rule.trigger)}"</p>
+              <p class="text-xs text-slate-600 dark:text-slate-300 mt-1 whitespace-pre-wrap">${escapeHtml(rule.reply)}</p>
+            </div>
+          `;
+          const del = document.createElement('button');
+          del.type = 'button';
+          del.className = 'p-1 text-slate-400 hover:text-rose-500 shrink-0';
+          del.innerHTML = '<i data-lucide="trash-2" class="w-3.5 h-3.5"></i>';
+          del.addEventListener('click', () => {
+            state.customRules = state.customRules.filter(r => r.id !== rule.id);
+            saveState();
+            renderCustomRules();
+          });
+          div.appendChild(del);
+          list.appendChild(div);
+        });
+        lucide.createIcons();
+      }
+
+      function switchToolTab(tab) {
+        state.activeToolTab = tab;
+        document.getElementById('tabTasks').classList.toggle('hidden', tab !== 'tasks');
+        document.getElementById('tabNotes').classList.toggle('hidden', tab !== 'notes');
+        document.getElementById('tabTimer').classList.toggle('hidden', tab !== 'timer');
+
+        document.querySelectorAll('.tool-tab').forEach(btn => {
+          const active = btn.getAttribute('data-tool-tab') === tab;
+          btn.className = active
+            ? 'tool-tab px-2 py-1.5 rounded-lg text-xs font-medium bg-indigo-50 text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300 transition'
+            : 'tool-tab px-2 py-1.5 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition';
+        });
+      }
+
+      // Drawers & Modals
+      function closeMobileDrawers() {
+        document.getElementById('leftSidebar').classList.add('-translate-x-full');
+        document.getElementById('mobileBackdrop').classList.add('hidden');
+      }
+
+      function openLeftDrawer() {
+        document.getElementById('leftSidebar').classList.remove('-translate-x-full');
+        document.getElementById('mobileBackdrop').classList.remove('hidden');
+      }
+
+      function toggleRightPanel() {
+        const panel = document.getElementById('rightPanel');
+        const isHidden = panel.classList.contains('hidden');
+        if (isHidden) {
+          panel.classList.remove('hidden');
+          panel.classList.add('flex');
+        } else {
+          panel.classList.add('hidden');
+          panel.classList.remove('flex');
+        }
+      }
+
+      // Voice input setup
+      function setupVoiceInput() {
+        const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+        const btn = document.getElementById('voiceInputBtn');
+        if (!SpeechRec) {
+          btn.addEventListener('click', () => showToast('Voice input is not supported in this browser', 'error'));
+          return;
+        }
+        recognition = new SpeechRec();
+        recognition.lang = 'en-US';
+        recognition.interimResults = false;
+        recognition.onresult = (e) => {
+          const transcript = e.results[0][0].transcript;
+          const input = document.getElementById('chatInput');
+          input.value = (input.value ? input.value + ' ' : '') + transcript;
+          input.focus();
+          isListening = false;
+          btn.classList.remove('text-rose-600', 'bg-rose-50', 'dark:bg-rose-950');
+        };
+        recognition.onerror = () => {
+          isListening = false;
+          btn.classList.remove('text-rose-600', 'bg-rose-50', 'dark:bg-rose-950');
+          showToast('Voice capture stopped', 'error');
+        };
+        recognition.onend = () => {
+          isListening = false;
+          btn.classList.remove('text-rose-600', 'bg-rose-50', 'dark:bg-rose-950');
+        };
+        btn.addEventListener('click', () => {
+          if (isListening) {
+            recognition.stop();
+          } else {
+            try {
+              recognition.start();
+              isListening = true;
+              btn.classList.add('text-rose-600', 'bg-rose-50', 'dark:bg-rose-950');
+              showToast('Listening...');
+            } catch (err) {
+              showToast('Could not start voice input', 'error');
+            }
+          }
+        });
+      }
+
+      // Event Wiring
+      function bindEvents() {
+        document.getElementById('newChatBtn').addEventListener('click', () => {
+          state.activeChatId = createChatObject('New Conversation', state.activeMode);
+          saveState();
+          renderChatList();
+          renderHeader();
+          renderMessages();
+          closeMobileDrawers();
+          document.getElementById('chatInput').focus();
+        });
+
+        document.getElementById('chatSearchInput').addEventListener('input', renderChatList);
+
+        document.getElementById('openLeftBtn').addEventListener('click', openLeftDrawer);
+        document.getElementById('closeLeftBtn').addEventListener('click', closeMobileDrawers);
+        document.getElementById('mobileBackdrop').addEventListener('click', closeMobileDrawers);
+
+        document.getElementById('toggleToolsBtn').addEventListener('click', toggleRightPanel);
+        document.getElementById('closeRightBtn').addEventListener('click', () => {
+          const panel = document.getElementById('rightPanel');
+          panel.classList.add('hidden');
+          panel.classList.remove('flex');
+        });
+
+        document.getElementById('headerTimerPill').addEventListener('click', () => {
+          const panel = document.getElementById('rightPanel');
+          panel.classList.remove('hidden');
+          panel.classList.add('flex');
+          switchToolTab('timer');
+        });
+
+        document.getElementById('themeToggleBtn').addEventListener('click', () => {
+          state.theme = state.theme === 'dark' ? 'light' : 'dark';
+          applyTheme();
+          saveState();
+        });
+
+        document.getElementById('exportChatBtn').addEventListener('click', () => {
+          const chat = getActiveChat();
+          if (!chat || chat.messages.length === 0) {
+            showToast('Nothing to export yet');
+            return;
+          }
+          const md = `# ${chat.title}\n\n` + chat.messages.map(m => `**${m.role === 'user' ? 'You' : 'Nova'}:**\n${m.text}\n`).join('\n---\n\n');
+          const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = (chat.title.toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'chat') + '.md';
+          a.click();
+          URL.revokeObjectURL(url);
+          showToast('Chat exported as Markdown');
+        });
+
+        // Chat form & auto-resize textarea
+        const chatInput = document.getElementById('chatInput');
+        chatInput.addEventListener('input', () => {
+          chatInput.style.height = 'auto';
+          chatInput.style.height = Math.min(chatInput.scrollHeight, 144) + 'px';
+          renderSlashMenu(chatInput.value);
+        });
+        chatInput.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') {
+            document.getElementById('slashMenu').classList.add('hidden');
+            return;
+          }
+          if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            document.getElementById('slashMenu').classList.add('hidden');
+            sendMessage(chatInput.value);
+          }
+        });
+
+        // Inline chat rename
+        const titleEl = document.getElementById('activeChatTitle');
+        const renameBtn = document.getElementById('renameChatBtn');
+        const renameInp = document.getElementById('renameChatInput');
+        function startRename() {
+          const chat = getActiveChat();
+          if (!chat) return;
+          renameInp.value = chat.title;
+          titleEl.classList.add('hidden');
+          renameBtn.classList.add('hidden');
+          renameInp.classList.remove('hidden');
+          renameInp.focus();
+          renameInp.select();
+        }
+        function finishRename(save) {
+          const chat = getActiveChat();
+          if (save && chat && renameInp.value.trim()) {
+            chat.title = renameInp.value.trim();
+            saveState();
+            renderChatList();
+          }
+          renameInp.classList.add('hidden');
+          titleEl.classList.remove('hidden');
+          renameBtn.classList.remove('hidden');
+          renderHeader();
+        }
+        renameBtn.addEventListener('click', startRename);
+        renameInp.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') { e.preventDefault(); finishRename(true); }
+          if (e.key === 'Escape') { e.preventDefault(); finishRename(false); }
+        });
+        renameInp.addEventListener('blur', () => finishRename(true));
+
+        // Backup Export / Import
+        document.getElementById('exportBackupBtn').addEventListener('click', () => {
+          const safeCopy = { ...state, apiKey: '' };
+          const blob = new Blob([JSON.stringify(safeCopy, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'nova-assistant-backup.json';
+          a.click();
+          URL.revokeObjectURL(url);
+          showToast('Backup exported (API key excluded for safety)');
+        });
+        const importInput = document.getElementById('importBackupInput');
+        document.getElementById('importBackupBtn').addEventListener('click', () => importInput.click());
+        importInput.addEventListener('change', (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            try {
+              const parsed = JSON.parse(String(reader.result));
+              if (!Array.isArray(parsed.chats)) throw new Error('Invalid backup format');
+              state = { ...state, ...parsed, apiKey: state.apiKey };
+              if (state.chats.length === 0) state.activeChatId = createChatObject('New Conversation', 'general');
+              else if (!state.chats.find(c => c.id === state.activeChatId)) state.activeChatId = state.chats[0].id;
+              saveState();
+              applyTheme();
+              renderModes();
+              renderHeader();
+              renderChatList();
+              renderMessages();
+              renderTasks();
+              renderNotes();
+              showToast('Backup restored successfully');
+            } catch (err) {
+              showToast('Could not import backup file', 'error');
+            }
+            importInput.value = '';
+          };
+          reader.readAsText(file);
+        });
+        document.getElementById('chatForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          sendMessage(chatInput.value);
+        });
+
+        document.querySelectorAll('.quick-chip').forEach(btn => {
+          btn.addEventListener('click', () => sendMessage(btn.getAttribute('data-prompt')));
+        });
+
+        // Tool tabs
+        document.querySelectorAll('.tool-tab').forEach(btn => {
+          btn.addEventListener('click', () => switchToolTab(btn.getAttribute('data-tool-tab')));
+        });
+
+        // Tasks form
+        document.getElementById('addTaskForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const inp = document.getElementById('newTaskInput');
+          const val = inp.value.trim();
+          if (!val) return;
+          state.tasks.unshift({ id: uid('t'), text: val, done: false });
+          inp.value = '';
+          saveState();
+          renderTasks();
+        });
+
+        document.getElementById('clearDoneTasksBtn').addEventListener('click', () => {
+          state.tasks = state.tasks.filter(t => !t.done);
+          saveState();
+          renderTasks();
+          showToast('Cleared completed tasks');
+        });
+
+        // Notes form
+        document.getElementById('addNoteForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const inp = document.getElementById('newNoteInput');
+          const val = inp.value.trim();
+          if (!val) return;
+          state.notes.unshift({ id: uid('n'), text: val, createdAt: Date.now() });
+          inp.value = '';
+          saveState();
+          renderNotes();
+          showToast('Note saved');
+        });
+
+        // Timer controls
+        document.getElementById('timerStartPauseBtn').addEventListener('click', () => {
+          if (timerRunning) pauseTimer();
+          else startTimer();
+        });
+        document.getElementById('timerResetBtn').addEventListener('click', () => resetTimer());
+        document.querySelectorAll('.timer-preset').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const mins = Number(btn.getAttribute('data-timer-mins'));
+            resetTimer(mins);
+            showToast(`Timer set to ${mins} minutes`);
+          });
+        });
+
+        // Teach Bot modal
+        const rulesModal = document.getElementById('customRulesModal');
+        document.getElementById('openCustomRulesBtn').addEventListener('click', () => {
+          renderCustomRules();
+          rulesModal.classList.remove('hidden');
+          rulesModal.classList.add('flex');
+        });
+        document.getElementById('closeCustomRulesModal').addEventListener('click', () => {
+          rulesModal.classList.add('hidden');
+          rulesModal.classList.remove('flex');
+        });
+        document.getElementById('addRuleForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const trigger = document.getElementById('ruleTriggerInput').value.trim();
+          const reply = document.getElementById('ruleReplyInput').value.trim();
+          if (!trigger || !reply) return;
+          state.customRules.unshift({ id: uid('r'), trigger, reply });
+          document.getElementById('ruleTriggerInput').value = '';
+          document.getElementById('ruleReplyInput').value = '';
+          saveState();
+          renderCustomRules();
+          showToast('Custom reply saved');
+        });
+
+        // Settings modal
+        const settingsModal = document.getElementById('settingsModal');
+        document.getElementById('openSettingsBtn').addEventListener('click', () => {
+          document.getElementById('userNameInput').value = state.userName || '';
+          document.getElementById('apiKeyInput').value = state.apiKey || '';
+          settingsModal.classList.remove('hidden');
+          settingsModal.classList.add('flex');
+        });
+        document.getElementById('closeSettingsModal').addEventListener('click', () => {
+          settingsModal.classList.add('hidden');
+          settingsModal.classList.remove('flex');
+        });
+        document.getElementById('saveSettingsBtn').addEventListener('click', () => {
+          state.userName = document.getElementById('userNameInput').value.trim();
+          state.apiKey = document.getElementById('apiKeyInput').value.trim();
+          saveState();
+          renderHeader();
+          renderMessages();
+          settingsModal.classList.add('hidden');
+          settingsModal.classList.remove('flex');
+          showToast('Settings saved');
+        });
+
+        let confirmResetPending = false;
+        const resetBtn = document.getElementById('clearAllDataBtn');
+        resetBtn.addEventListener('click', () => {
+          if (!confirmResetPending) {
+            confirmResetPending = true;
+            resetBtn.textContent = 'Click again to confirm reset';
+            setTimeout(() => {
+              confirmResetPending = false;
+              resetBtn.textContent = 'Reset all chats & data';
+            }, 3500);
+            return;
+          }
+          confirmResetPending = false;
+          resetBtn.textContent = 'Reset all chats & data';
+          try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+          state.chats = [];
+          state.tasks = [];
+          state.notes = [];
+          state.customRules = [];
+          state.userName = '';
+          state.apiKey = '';
+          state.activeChatId = createChatObject('New Conversation', 'general');
+          saveState();
+          renderModes();
+          renderHeader();
+          renderChatList();
+          renderMessages();
+          renderTasks();
+          renderNotes();
+          settingsModal.classList.add('hidden');
+          settingsModal.classList.remove('flex');
+          showToast('All data reset');
+        });
+
+        setupVoiceInput();
+      }
+
+      // Initialize app
+      loadState();
+      applyTheme();
+      bindEvents();
+      renderModes();
+      renderHeader();
+      renderChatList();
+      renderMessages();
+      renderTasks();
+      renderNotes();
+      switchToolTab(state.activeToolTab);
+      updateTimerUI();
+      lucide.createIcons();
+    })();
+  </script>
+</body>
+</html>
